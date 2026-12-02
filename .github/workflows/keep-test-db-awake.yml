@@ -1,0 +1,27 @@
+name: Keep test database awake
+
+# The separate TEST Supabase project (free plan, used by the browser tests)
+# is paused after 7 days without activity. This runs a tiny query against it
+# every 3 days so it stays available. It never touches the live project.
+# Uses the DEV_SUPABASE_DB_URL repository secret.
+
+on:
+  schedule:
+    - cron: "41 15 */3 * *" # every 3 days, 9:41 AM Chicago (CST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query the test database
+        env:
+          DEV_DB_URL: ${{ secrets.DEV_SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$DEV_DB_URL" ]; then echo "No test database configured."; exit 0; fi
+          case "$DEV_DB_URL" in *oledxskbtjiqyyyaoqdd*) echo "Refusing: that is the LIVE project"; exit 1 ;; esac
+          psql "$DEV_DB_URL" -At -c "select 'test database awake: ' || count(*) || ' setting row(s)' from public.app_settings"
