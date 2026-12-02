@@ -80,8 +80,27 @@ test("work order PDFs follow the same rules as the app", async ({ browser }) => 
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdfPageCount(pdf)).toBe(2); // work order + drawing page
     const text = flat(pdfText(pdf));
+    // TEMPORARY diagnostics: what's on each page (shown only if a check below fails).
+    const { PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } = await import("pdf-lib");
+    const doc = await PDFDocument.load(pdf);
+    const diag = doc.getPages().map((pg, n) => {
+      const res = pg.node.Resources();
+      const xo = res?.lookup(PDFName.of("XObject"));
+      const contents = pg.node.Contents();
+      let ops = "";
+      try {
+        const streams = contents && "asArray" in contents ? (contents as unknown as { asArray(): unknown[] }).asArray() : [contents];
+        for (const ref of streams) {
+          const st = doc.context.lookup(ref as never);
+          if (st instanceof PDFRawStream) ops += Buffer.from(decodePDFRawStream(st).decode()).toString("latin1");
+        }
+      } catch (e) {
+        ops = `decode error ${e}`;
+      }
+      return `p${n + 1} ${pg.getWidth()}x${pg.getHeight()} xobjects=${xo ? String(xo).slice(0, 80) : "none"} ops=${ops.length}:${ops.replace(/\s+/g, " ").slice(0, 300)}`;
+    });
     for (const expected of ["WORK ORDER", "E2E XBow (Crossbow), RIB 2", "John Janacek", "(512) 550-0816", "6,620 sf Sika 200C Conductive System", "19 Kits + Partial", "2.2A : 1B", "IMPORTANT: ", "Shop drawing", "Revision 2"]) {
-      expect(text, expected).toContain(flat(expected));
+      expect(text, `${expected}\n${diag.join("\n")}`).toContain(flat(expected));
     }
 
     // ---- The buttons never navigate away from the app: Print (dialog on the page) and a download link
