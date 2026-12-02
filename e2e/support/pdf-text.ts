@@ -1,26 +1,30 @@
-import { inflateSync } from "node:zlib";
+import { decodePDFRawStream, PDFArray, PDFDocument, PDFRawStream } from "pdf-lib";
 
 /**
  * Pulls the visible text out of a PDF made with the standard Helvetica font
- * (as the work order PDFs are): inflates the content streams and decodes the
- * text-showing operators. Good enough for tests to check what's on the page.
+ * (as the app's PDFs are), page by page in order: each page's content
+ * streams are decoded with pdf-lib and the text-showing operators read.
+ * Good enough for tests to check what's on the page.
  */
-export function pdfText(pdf: Buffer): string {
-  const raw = pdf.toString("latin1");
-  const parts: string[] = [];
-  for (const m of raw.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) {
-    try {
-      parts.push(inflateSync(Buffer.from(m[1], "latin1")).toString("latin1"));
-    } catch {
-      // Not compressed: page numbers added when PDFs are joined, or a font/image.
-      if (/\bTj\b|\bTJ\b/.test(m[1])) parts.push(m[1]);
-    }
-  }
-  const content = parts.join("\n");
+export async function pdfText(pdf: Uint8Array): Promise<string> {
+  const doc = await PDFDocument.load(pdf, { ignoreEncryption: true });
   const lines: string[] = [];
-  for (const m of content.matchAll(/\[(.*?)\]\s*TJ|<([0-9a-fA-F]*)>\s*Tj/g)) {
-    const chunks = m[1] !== undefined ? [...m[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((x) => x[1]) : [m[2]];
-    lines.push(chunks.map((h) => Buffer.from(h, "hex").toString("latin1")).join(""));
+  for (const page of doc.getPages()) {
+    const contents = page.node.Contents();
+    const refs = contents instanceof PDFArray ? contents.asArray() : contents ? [contents] : [];
+    for (const ref of refs) {
+      const stream = doc.context.lookup(ref);
+      if (!(stream instanceof PDFRawStream)) continue;
+      const content = Buffer.from(decodePDFRawStream(stream).decode()).toString("latin1");
+      for (const m of content.matchAll(/\[(.*?)\]\s*TJ|<([0-9a-fA-F]*)>\s*Tj|\(((?:\\.|[^\\)])*)\)\s*Tj/g)) {
+        if (m[3] !== undefined) {
+          lines.push(m[3].replace(/\\(.)/g, "$1"));
+          continue;
+        }
+        const chunks = m[1] !== undefined ? [...m[1].matchAll(/<([0-9a-fA-F]*)>/g)].map((x) => x[1]) : [m[2]];
+        lines.push(chunks.map((h) => Buffer.from(h, "hex").toString("latin1")).join(""));
+      }
+    }
   }
   return lines.join("\n");
 }

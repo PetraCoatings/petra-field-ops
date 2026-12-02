@@ -18,7 +18,7 @@ describe("joining PDFs (work order + attached drawings)", () => {
     );
     expect(skipped).toEqual([1]);
     expect(pdfPageCount(pdf)).toBe(3);
-    const text = flat(pdfText(pdf));
+    const text = flat(await pdfText(pdf));
     for (const s of ["WORK ORDER 1", "WORK ORDER 2", "GROUNDING DIAGRAM 1", "Page 1 of 3", "Page 3 of 3"]) expect(text).toContain(flat(s));
     expect(text.indexOf(flat("WORK ORDER 2"))).toBeLessThan(text.indexOf(flat("GROUNDING DIAGRAM 1")));
   });
