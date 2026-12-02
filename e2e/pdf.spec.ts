@@ -79,7 +79,7 @@ test("work order PDFs follow the same rules as the app", async ({ browser }) => 
     const pdf = await current.body();
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     expect(pdfPageCount(pdf)).toBe(2); // work order + drawing page
-    const text = flat(pdfText(pdf));
+    const text = flat(await pdfText(pdf));
     for (const expected of ["WORK ORDER", "E2E XBow (Crossbow), RIB 2", "John Janacek", "(512) 550-0816", "6,620 sf Sika 200C Conductive System", "19 Kits + Partial", "2.2A : 1B", "IMPORTANT: ", "Shop drawing", "Revision 2"]) {
       expect(text, expected).toContain(flat(expected));
     }
@@ -118,7 +118,7 @@ test("work order PDFs follow the same rules as the app", async ({ browser }) => 
     await phoneCtx.close();
 
     // ---- Revision 1 is still exactly as published
-    const old = flat(pdfText(await (await i.request.get(`/jobs/library/${fwoId}/pdf?rev=1`)).body()));
+    const old = flat(await pdfText(await (await i.request.get(`/jobs/library/${fwoId}/pdf?rev=1`)).body()));
     expect(old).toContain(flat("2.18A : 1B : .15C : .3Pig"));
     expect(old).not.toContain(flat("Shop drawing"));
 
@@ -129,7 +129,7 @@ test("work order PDFs follow the same rules as the app", async ({ browser }) => 
     await finishTestProject(job.id);
     const past = await l.request.get(`/jobs/library/${fwoId}/pdf`);
     expect(past.status()).toBe(200);
-    const pastText = flat(pdfText(await past.body()));
+    const pastText = flat(await pdfText(await past.body()));
     expect(pastText).toContain(flat("2.2A : 1B"));
     expect(pastText).not.toContain("Janacek");
     expect(pastText).not.toContain("550-0816");

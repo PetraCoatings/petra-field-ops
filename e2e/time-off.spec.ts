@@ -93,8 +93,12 @@ test("time off: request, crew lead, office, calendar; and a no with a reason", a
     await expect(second).toContainText("(4 h)");
     await second.getByLabel("Note (required to say no)").fill("We pour that day");
     await second.getByRole("button", { name: "Say no" }).click();
-    await me.page.goto("/time-off");
-    await expect(me.page.getByRole("region", { name: "My requests" })).toContainText(`Not approved by ${leadName}: We pour that day`);
+    // Wait for the decision to be saved (it leaves the lead's list) before looking from the installer's side.
+    await expect(ld.page.getByRole("region", { name: /Waiting for your decision/ }).getByRole("listitem").filter({ hasText: "Doctor" })).toHaveCount(0, { timeout: 20_000 });
+    await expect(async () => {
+      await me.page.goto("/time-off");
+      await expect(me.page.getByRole("region", { name: "My requests" })).toContainText(`Not approved by ${leadName}: We pour that day`, { timeout: 5_000 });
+    }).toPass({ timeout: 30_000 });
   } finally {
     await me.c.close();
     await ld.c.close();

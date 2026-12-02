@@ -25,7 +25,7 @@ describe("job closeout package PDF", () => {
       photos: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ caption: `Primer ${i}`, sub: "Nov 23 - Dakota", notes: null, data: jpg })),
     };
     const pdf = await renderCloseoutPdf(model);
-    const text = flat(pdfText(pdf));
+    const text = flat(await pdfText(pdf));
     for (const s of ["Job closeout package", "Xbow RIB 3", "Job #2611", "Daily reports not yet accepted", "Ground the floor and primed bays 1-3.", "Quality control readings", "6.5 F above dew point", "Jobsite issues", "Slab reads 5.2 lbs", "Primer 3", "Primer 7"]) {
       expect(text).toContain(flat(s));
     }

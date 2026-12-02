@@ -71,7 +71,7 @@ test("the office prints a job's closeout package: work order, daily reports, QC 
     // The work order PDF prints the attached drawing after the work order, numbered with it.
     const wo = await page.request.get(`/jobs/library/${fwoId}/pdf`);
     expect(wo.ok()).toBe(true);
-    const woText = flat(pdfText(await wo.body()));
+    const woText = flat(await pdfText(await wo.body()));
     expect(woText).toContain(flat("Grind and prime all bays."));
     expect(woText).toContain(flat("GROUNDING POINT DIAGRAM"));
     expect(woText.indexOf(flat("Grind and prime all bays."))).toBeLessThan(woText.indexOf(flat("GROUNDING POINT DIAGRAM")));
@@ -80,7 +80,7 @@ test("the office prints a job's closeout package: work order, daily reports, QC 
     const res = await page.request.get(`/jobs/${job.id}/closeout`, { timeout: 120_000 });
     expect(res.ok()).toBe(true);
     expect(res.headers()["content-type"]).toContain("application/pdf");
-    const text = flat(pdfText(await res.body()));
+    const text = flat(await pdfText(await res.body()));
     for (const s of ["Job closeout package", job.name, "Contents", "Work orders: 1", "Daily reports: 1", "Photos: 1", "Grind and prime all bays.", "GROUNDING POINT DIAGRAM", "Primed bays 1 through 3.", "Daily reports not yet accepted", "Quality control readings", "Surface pH", "Bay 1", "Primer"]) {
       expect(text, s).toContain(flat(s));
     }

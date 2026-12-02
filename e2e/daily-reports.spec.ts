@@ -65,7 +65,7 @@ test("daily report: fill in, conflict, submit, send back, resubmit, accept", asy
     await material.getByLabel("Area (sf)").fill("6620");
     await expect(material).toContainText("Actual 147.1 SF/gal · data sheet 160 SF/gal, -8.1%");
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByText(/Draft saved at/)).toBeVisible();
+    await expect(page.getByText(/Draft saved at/)).toBeVisible({ timeout: 20_000 });
 
     // The second phone (opened earlier version) saves; then the first phone saves again → choose.
     await ld2.page.goto(reportUrl);

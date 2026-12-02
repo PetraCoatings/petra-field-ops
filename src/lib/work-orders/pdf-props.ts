@@ -46,27 +46,31 @@ export async function workOrderPdfProps(
     if (!url) return null;
     try {
       const res = await fetch(url);
+      if (!res.ok) console.warn(`work order PDF: download of "${path}" failed (${res.status})`);
       return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
     } catch {
       return null; // a drawing that can't be fetched is left out rather than failing the PDF
     }
   };
   const images: PdfImage[] = [];
+  const sharp = (await import("sharp")).default;
   for (const a of content.attachments.filter((x) => x.contentType.startsWith("image/")).slice(0, MAX_IMAGES)) {
-    let data = await fetchBytes(a.path);
-    if (!data) continue;
-    let fmt: "png" | "jpg" = a.contentType === "image/png" ? "png" : "jpg";
-    if (a.contentType !== "image/png" && a.contentType !== "image/jpeg") {
-      // WebP and other picture types: converted for the PDF.
-      try {
-        const sharp = (await import("sharp")).default;
-        data = await sharp(data).rotate().jpeg({ quality: 85 }).toBuffer();
-        fmt = "jpg";
-      } catch {
-        continue;
-      }
+    const raw = await fetchBytes(a.path);
+    if (!raw) {
+      console.warn(`work order PDF: drawing "${a.name}" could not be downloaded; left out`);
+      continue;
     }
-    images.push({ name: a.name, caption: a.caption ?? null, data, format: fmt });
+    // Every picture is converted to a plain RGB PNG/JPEG first: the PDF
+    // library leaves the whole page blank for some files (CMYK or unusual
+    // JPEGs, WebP, HEIC), so this is the only way to be sure it prints.
+    try {
+      const img = sharp(raw, { failOn: "none" }).rotate().toColourspace("srgb");
+      const png = a.contentType === "image/png";
+      const data = png ? await img.png().toBuffer() : await img.jpeg({ quality: 88 }).toBuffer();
+      images.push({ name: a.name, caption: a.caption ?? null, data, format: png ? "png" : "jpg" });
+    } catch (e) {
+      console.warn(`work order PDF: drawing "${a.name}" (${a.contentType}, ${raw.length} bytes) isn't a readable picture; left out`, e instanceof Error ? e.message : e);
+    }
   }
   const pdfList = content.attachments.filter((a) => a.contentType === "application/pdf");
   const attachedPdfs: Buffer[] = [];
