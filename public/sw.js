@@ -19,6 +19,9 @@
  * applies presses still waiting to be sent on top of it.
  *
  * Rules:
+ *   - The home screen: saved copy first, so the app opens instantly; a fresh
+ *     copy is fetched in the background for next time. If that fetch finds the
+ *     person signed out, the saved copy is dropped so the next open signs in.
  *   - Saved pages (calculators, Time Clock, Sync, SDS): network first (4 s timeout on weak signal), saved copy
  *     if offline. A redirect (signed out) or an error is never saved.
  *   - /_next/static/: saved copy first. These URLs change with every release.
@@ -36,7 +39,9 @@ const CACHE = "petra-offline-v2";
 const SHELL_CACHE = "petra-shell-v1";
 const OWN_CACHES = [CACHE, SHELL_CACHE];
 const OFFLINE_PAGE = "/offline.html";
+const HOME = "/";
 const OFFLINE_ROUTES = [
+  HOME,
   "/time-clock",
   "/time-clock/crew",
   "/sync",
@@ -117,6 +122,22 @@ async function calculatorPage(request) {
   }
 }
 
+/** Home screen: answer from the saved copy at once, refresh it in the background. */
+async function homePage(event) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(HOME);
+  const refresh = fetch(event.request).then(async (res) => {
+    if (isCacheablePage(res)) await cache.put(HOME, res.clone());
+    else if (res && res.redirected) await cache.delete(HOME); // signed out
+    return res;
+  });
+  if (saved) {
+    event.waitUntil(refresh.catch(() => {}));
+    return saved;
+  }
+  return withTimeout(refresh, PAGE_TIMEOUT_MS).catch(() => offlinePage());
+}
+
 async function offlinePage() {
   const shell = await caches.open(SHELL_CACHE);
   return (await shell.match(OFFLINE_PAGE)) || Response.error();
@@ -147,8 +168,12 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (isStaticAsset(url)) {
     event.respondWith(staticAsset(request));
+  } else if (request.mode === "navigate" && url.pathname === HOME && !url.search) {
+    event.respondWith(homePage(event));
   } else if (request.mode === "navigate") {
-    event.respondWith(isOfflineRoute(url) ? calculatorPage(request) : otherPage(request));
+    // Home with a notice in the address (e.g. ?denied=1): live only, never saved.
+    const live = url.pathname === HOME || !isOfflineRoute(url);
+    event.respondWith(live ? otherPage(request) : calculatorPage(request));
   }
   // Everything else (RSC data, API calls, Supabase) goes straight to the network.
   // When an in-app link fails offline, Next.js falls back to a full page load,

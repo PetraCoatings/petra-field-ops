@@ -483,8 +483,10 @@ test("weak signal at the end of the day: the crew lead can still open crew clock
     await context.setOffline(true);
     // (A background refresh still finishing can interrupt the first try, as a tap on the app icon can be.)
     await page.goto("/").catch(() => page.goto("/"));
-    await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("link", { name: "Crew clock-in (crew leads)" }).click();
+    // The home screen opens from the copy saved on the phone; Time Clock → crew clock-in.
+    await expect(page.getByRole("heading", { name: /^Hi, / })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Time Clock" }).click();
+    await page.getByRole("link", { name: "Clock in my crew" }).click();
     await expect(page.getByRole("button", { name: /^Clock out/ })).toBeVisible({ timeout: 20_000 });
     await page.getByLabel("Job", { exact: true }).selectOption(job.id);
     await page.getByRole("button", { name: /^Clock out/ }).click();
