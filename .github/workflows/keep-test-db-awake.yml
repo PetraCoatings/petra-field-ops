@@ -1,27 +1,76 @@
 name: Keep test database awake
 
-# The separate TEST Supabase project (free plan, used by the browser tests)
-# is paused after 7 days without activity. This runs a tiny query against it
-# every 3 days so it stays available. It never touches the live project.
-# Uses the DEV_SUPABASE_DB_URL repository secret.
+# The separate TEST Supabase project (free plan, used by the browser tests) is
+# paused after 7 days without activity. A plain database query is NOT enough:
+# in December 2026 this job queried the database every 3 days and the project
+# was still paused 7 days after the last real test run. So this now:
+#   1. runs every day,
+#   2. calls the project's API (auth + REST), which Supabase counts as activity,
+#      as well as the database itself, and
+#   3. opens a GitHub issue if anything fails, so a paused project is noticed
+#      right away instead of at the next pull request.
+# It never touches the live project.
+# Uses the DEV_SUPABASE_URL, DEV_SUPABASE_PUBLISHABLE_KEY and
+# DEV_SUPABASE_DB_URL repository secrets (the same ones the CI tests use).
 
 on:
   schedule:
-    - cron: "41 15 */3 * *" # every 3 days, 9:41 AM Chicago (CST)
+    - cron: "41 15 * * *" # every day, 9:41 AM Chicago (CST)
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Refuse the live project
+        env:
+          DEV_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          DEV_DB_URL: ${{ secrets.DEV_SUPABASE_DB_URL }}
+        run: |
+          case "$DEV_URL $DEV_DB_URL" in *oledxskbtjiqyyyaoqdd*) echo "Refusing: that is the LIVE project"; exit 1 ;; esac
+
+      - name: Call the test project's API
+        env:
+          DEV_URL: ${{ secrets.DEV_SUPABASE_URL }}
+          DEV_KEY: ${{ secrets.DEV_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$DEV_URL" ] || [ -z "$DEV_KEY" ]; then echo "Test project API secrets are missing."; exit 1; fi
+          call() {
+            curl -sS -o /tmp/out -w '%{http_code}' --max-time 30 -H "apikey: $DEV_KEY" "$DEV_URL/$1" || true
+          }
+          # Auth must answer 200. The table read may be refused by row security
+          # (that still counts as activity); only no answer or a server error fails.
+          code=$(call "auth/v1/health"); echo "auth -> HTTP $code"
+          if [ "$code" != "200" ]; then head -c 500 /tmp/out; echo; exit 1; fi
+          code=$(call "rest/v1/app_settings?select=*&limit=1"); echo "rest -> HTTP $code"
+          if [ "$code" = "000" ] || [ "$code" -ge 500 ]; then head -c 500 /tmp/out; echo; exit 1; fi
+
       - name: Query the test database
         env:
           DEV_DB_URL: ${{ secrets.DEV_SUPABASE_DB_URL }}
         run: |
-          if [ -z "$DEV_DB_URL" ]; then echo "No test database configured."; exit 0; fi
-          case "$DEV_DB_URL" in *oledxskbtjiqyyyaoqdd*) echo "Refusing: that is the LIVE project"; exit 1 ;; esac
+          if [ -z "$DEV_DB_URL" ]; then echo "Test database secret is missing."; exit 1; fi
           psql "$DEV_DB_URL" -At -c "select 'test database awake: ' || count(*) || ' setting row(s)' from public.app_settings"
+
+      - name: Open an issue if the test project is down
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Test database is down (keep-awake check failed)"
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "Still failing: $RUN_URL"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The daily check could not reach the TEST Supabase project: $RUN_URL
+
+          It is most likely paused. To restore it: Supabase dashboard → the test project → **Restore project**, wait for it to come up, then run this workflow again from the Actions tab (Run workflow). Close this issue once it passes.
+
+          The browser tests on pull requests are skipped until this is fixed."
+          fi
