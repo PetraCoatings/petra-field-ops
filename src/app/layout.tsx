@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { startupImages } from "@/lib/startup-images";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -8,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: t("appName"), template: `%s · ${t("shortName")}` },
     applicationName: t("appName"),
-    appleWebApp: { capable: true, title: t("shortName"), statusBarStyle: "default" },
+    appleWebApp: { capable: true, title: t("shortName"), statusBarStyle: "default", startupImage: startupImages },
     icons: { icon: "/icons/favicon-32.png", apple: "/icons/apple-touch-icon.png" },
   };
 }
