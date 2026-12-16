@@ -819,6 +819,7 @@
     "oldRevision": "You're looking at revision {n}. The latest is revision {current}.",
     "seeCurrent": "See latest revision",
     "yourJob": "You're on this job.",
+    "officeJob": "Photos, daily reports, issues and QC for this job.",
     "openJob": "Open the job",
     "contactsHidden": "From a finished job you weren't on. Customer contacts are hidden.",
     "revisionN": "Revision {n}"
