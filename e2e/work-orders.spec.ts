@@ -127,6 +127,13 @@ test("office publishes a work order; the installer reads and confirms it on a ph
     await expect(lead.getByText("Sand floor extremely well, then solvent wipe.")).toBeVisible();
     await expect(lead.getByText("John Janacek")).toHaveCount(0);
     await expect(lead.getByRole("img", { name: "floor-plan.png" })).toHaveCount(1);
+    await expect(lead.getByRole("link", { name: "Open the job" })).toHaveCount(0);
+    // Office staff can open any finished job from its work order (photos, daily reports, issues, QC).
+    await office.goto(new URL(lead.url()).pathname);
+    await expect(office.getByText("Photos, daily reports, issues and QC for this job.")).toBeVisible();
+    await office.getByRole("link", { name: "Open the job" }).click();
+    await expect(office).toHaveURL(new RegExp(`/jobs/${job.id}$`));
+    await expect(office.getByRole("heading", { level: 1, name: job.name })).toBeVisible();
     // A search that matches nothing says so.
     await lead.goto("/jobs?tab=past&q=zzzz-no-such-job");
     await expect(lead.getByText("No work orders match.")).toBeVisible();

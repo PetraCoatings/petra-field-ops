@@ -74,11 +74,13 @@ export default async function LibraryWorkOrderPage({ params, searchParams }: Pag
           </Link>
         </div>
       )}
-      {wo.on_this_job ? (
+      {wo.on_this_job || office ? (
+        // The crew on the job, and office staff on any job: the full job page
+        // (photos, daily reports, issues, QC) stays reachable after it's finished.
         <p className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-50 px-4 py-3 text-base text-brand-900">
           <span className="flex items-center gap-2">
             <Info aria-hidden className="size-5 shrink-0" />
-            {t("yourJob")}
+            {wo.on_this_job ? t("yourJob") : t("officeJob")}
           </span>
           <Link href={`/jobs/${wo.project_id}`} className="font-semibold underline">
             {t("openJob")}
