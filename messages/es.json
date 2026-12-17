@@ -1436,6 +1436,9 @@
     "pageTitle": "Reporte diario · {date}",
     "startToday": "Escribir un reporte diario de hoy",
     "openToday": "Abrir el reporte de hoy",
+    "earlierDay": "Reporte de un día anterior",
+    "openDay": "Abrir",
+    "writtenLater": "Escrito después: empezado el {started}, después del día que cubre.",
     "startThis": "Empezar el reporte de este día",
     "noReport": "No hay reporte diario para este día.",
     "statuses": {

@@ -30,6 +30,28 @@ export async function DailyReportsCard({ projectId, reports, canWrite, today }: 
           </button>
         </form>
       )}
+      {canWrite && today && (
+        // A day that was missed: start (or open) the report for that date.
+        <form action={openDailyReport} className="flex flex-wrap items-end gap-2">
+          <input type="hidden" name="projectId" value={projectId} />
+          <div className="min-w-0 flex-1">
+            <label htmlFor={`dfr-day-${projectId}`} className="block text-sm font-semibold text-neutral-800">
+              {t("earlierDay")}
+            </label>
+            <input
+              id={`dfr-day-${projectId}`}
+              name="date"
+              type="date"
+              required
+              max={today}
+              className="block min-h-11 w-full rounded-xl border-2 border-neutral-300 bg-white px-3 text-base focus:border-brand-600 focus:outline-none"
+            />
+          </div>
+          <button type="submit" className={buttonClasses("secondary", "md")}>
+            {t("openDay")}
+          </button>
+        </form>
+      )}
       {reports.length > 0 && (
         <ul className="divide-y divide-neutral-200">
           {reports.map((r) => (

@@ -32,7 +32,7 @@ test("an installer clocks in, switches, takes lunch and clocks out", async ({ br
     await signInAs(page, installer);
     await expect(page).toHaveURL(/\/$/);
 
-    await page.getByRole("link", { name: "Time Clock" }).click();
+    await page.getByRole("link", { name: "Time Clock", exact: true }).click();
     const status = page.getByRole("region", { name: "Right now" });
     await expect(status).toContainText("Not clocked in");
     await expect(page.getByText("Don't clock in for your normal drive")).toBeVisible();
@@ -485,7 +485,7 @@ test("weak signal at the end of the day: the crew lead can still open crew clock
     await page.goto("/").catch(() => page.goto("/"));
     // The home screen opens from the copy saved on the phone; Time Clock → crew clock-in.
     await expect(page.getByRole("heading", { name: /^Hi, / })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("link", { name: "Time Clock" }).click();
+    await page.getByRole("link", { name: "Time Clock", exact: true }).click();
     await page.getByRole("link", { name: "Clock in my crew" }).click();
     await expect(page.getByRole("button", { name: /^Clock out/ })).toBeVisible({ timeout: 20_000 });
     await page.getByLabel("Job", { exact: true }).selectOption(job.id);
