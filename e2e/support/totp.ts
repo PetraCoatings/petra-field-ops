@@ -3,7 +3,11 @@
  * time-based codes, what phone authenticator apps compute), plus helpers to
  * set it up and to get a two-step ("aal2") sign-in token through the API.
  */
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
+import { closeSync, mkdirSync, openSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "@playwright/test";
 
 function base32(s: string): Buffer {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -26,6 +30,77 @@ export function totp(secret: string, at = Date.now()): string {
   const o = h[h.length - 1] & 0xf;
   const n = ((h[o] & 0x7f) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
   return String(n % 1_000_000).padStart(6, "0");
+}
+
+/**
+ * A code for this authenticator that no other test has used. A code works only
+ * once, and parallel test workers share the test admin, so each 30-second code
+ * is claimed with a file only one worker can create. If this window's code is
+ * taken (or nearly expired), wait for the next one; the wait is added to the
+ * test's time limit, so waiting for a turn never fails the test.
+ */
+export async function claimTotp(secret: string): Promise<string> {
+  const dir = join(tmpdir(), "petra-e2e-totp");
+  mkdirSync(dir, { recursive: true });
+  const who = createHash("sha256").update(secret).digest("hex").slice(0, 16);
+  for (;;) {
+    const now = Date.now();
+    const step = Math.floor(now / 30_000);
+    const left = (step + 1) * 30_000 - now;
+    if (left > 3_000) {
+      try {
+        closeSync(openSync(join(dir, `${who}-${step}`), "wx"));
+        return totp(secret, now);
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      }
+    }
+    const wait = left + 500;
+    allowExtra(wait);
+    await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+/** Adds a wait to the current test's time limit (no-op outside a test). */
+function allowExtra(ms: number) {
+  try {
+    test.info().setTimeout(test.info().timeout + ms);
+  } catch {
+    // not inside a test (setup): nothing to extend
+  }
+}
+
+/**
+ * Runs one whole two-step sign-in (password, then code) for this
+ * authenticator, one test worker at a time. When a sign-in finishes its code
+ * step, Supabase ends that person's other sign-ins still waiting for a code,
+ * so parallel sign-ins as the shared test admin must take turns. Time spent
+ * waiting for a turn is added to the test's time limit.
+ */
+export async function oneSignInAtATime<T>(secret: string, run: () => Promise<T>): Promise<T> {
+  const dir = join(tmpdir(), "petra-e2e-totp");
+  mkdirSync(dir, { recursive: true });
+  const lock = join(dir, `${createHash("sha256").update(secret).digest("hex").slice(0, 16)}.lock`);
+  for (;;) {
+    try {
+      closeSync(openSync(lock, "wx"));
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 90_000) rmSync(lock, { force: true }); // left by a crashed worker
+      } catch {
+        // just released
+      }
+      allowExtra(500);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  try {
+    return await run();
+  } finally {
+    rmSync(lock, { force: true });
+  }
 }
 
 const url = () => process.env.E2E_SUPABASE_URL!;
@@ -55,17 +130,9 @@ export async function enrollTotp(email: string, password: string): Promise<strin
 }
 
 async function verify(token: string, factorId: string, secret: string): Promise<string> {
-  // A code works once; if this window's code was just used, wait for the next one.
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const c = (await call(`factors/${factorId}/challenge`, token, {})) as { id: string };
-      const v = (await call(`factors/${factorId}/verify`, token, { challenge_id: c.id, code: totp(secret) })) as { access_token: string };
-      return v.access_token;
-    } catch (e) {
-      if (attempt >= 2) throw e;
-      await new Promise((r) => setTimeout(r, 30_000 - (Date.now() % 30_000) + 1_000));
-    }
-  }
+  const c = (await call(`factors/${factorId}/challenge`, token, {})) as { id: string };
+  const v = (await call(`factors/${factorId}/verify`, token, { challenge_id: c.id, code: await claimTotp(secret) })) as { access_token: string };
+  return v.access_token;
 }
 
 // Two-step tokens, reused within a test worker (valid for an hour; Supabase
@@ -83,7 +150,11 @@ export function twoStepToken(email: string, password: string, secret: string): P
   return t;
 }
 
-async function newTwoStepToken(email: string, password: string, secret: string): Promise<string> {
+function newTwoStepToken(email: string, password: string, secret: string): Promise<string> {
+  return oneSignInAtATime(secret, () => passwordThenCode(email, password, secret));
+}
+
+async function passwordThenCode(email: string, password: string, secret: string): Promise<string> {
   const token = await passwordToken(email, password);
   const user = (await (await fetch(`${url()}/auth/v1/user`, { headers: { apikey: key(), Authorization: `Bearer ${token}` } })).json()) as {
     factors?: { id: string; status: string }[];

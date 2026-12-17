@@ -42,7 +42,7 @@ async function signIn(page: Page, u: RoleUser) {
 }
 
 for (const role of Object.keys(ROLE_LABEL) as TestRole[]) {
-  test(`${ROLE_LABEL[role]} can sign in and reaches only the right pages`, async ({ page }) => {
+  test(`${ROLE_LABEL[role]} can sign in and reaches only the right pages`, async ({ page, browser }) => {
     // Two screen sizes are enough here and keep us under Supabase's sign-in rate limit.
     test.skip(test.info().project.name === "android", "phone and desktop cover sign-in");
     const u = user(role);
@@ -73,11 +73,19 @@ for (const role of Object.keys(ROLE_LABEL) as TestRole[]) {
       await expect(page.getByRole("heading", { name: `Hi, ${u.firstName}` })).toBeVisible();
     }
 
-    // Signing out ends the session.
+    // Signing out ends the session — on this device only.
+    const other = role === "installer" ? await browser.newContext({ baseURL: test.info().project.use.baseURL }) : null;
+    if (other) await signIn(await other.newPage(), u);
     await page.goto("/");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
+    if (other) {
+      const still = other.pages()[0];
+      await still.goto("/");
+      await expect(still.getByRole("heading", { name: `Hi, ${u.firstName}` })).toBeVisible();
+      await other.close();
+    }
   });
 }
