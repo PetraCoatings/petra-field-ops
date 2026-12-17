@@ -168,6 +168,26 @@ test("a project manager writes a report, and edits a submitted one before accept
     await page.getByRole("button", { name: "Accept report" }).click();
     await expect(status).toContainText("Accepted");
     await expect(page.getByRole("list", { name: "Reopened" })).toContainText("GC moved the start to Wednesday (version 2 had been accepted by E2E project_manager");
+
+    // A missed day: report it afterwards, from the job; it's marked as written later.
+    const today = new URL(page.url()).pathname.slice(-10);
+    const d = new Date(`${today}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - 3);
+    const earlier = d.toISOString().slice(0, 10);
+    await page.goto(`/jobs/${job.id}`);
+    await page.getByLabel("Report for an earlier day").fill(earlier);
+    await page.getByRole("button", { name: "Open", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/jobs/${job.id}/reports/${earlier}$`));
+    await expect(page.getByText(/^Written later: started .*, after the day it covers\.$/)).toBeVisible();
+    await page.getByLabel("Work performed").fill("Rain delay; prep only, no coating.");
+    await page.getByRole("button", { name: "Submit report" }).click();
+    await page.getByRole("button", { name: "Yes, submit" }).click();
+    await expect(status).toContainText("version 1");
+    await expect(page.getByText(/^Written later: started /)).toBeVisible();
+    // Today's report isn't marked.
+    await page.goto(`/jobs/${job.id}/reports/${today}`);
+    await expect(status).toContainText("Accepted");
+    await expect(page.getByText(/^Written later/)).toHaveCount(0);
   } finally {
     await office.c.close();
     await deleteTestProject(job.id);
