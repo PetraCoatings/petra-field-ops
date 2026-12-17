@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { devices, expect, test } from "@playwright/test";
 import { api, readRoleUsers, signedInTestsEnabled, type RoleUser } from "./support/role-users";
 import { signInAs } from "./support/sign-in";
-import { passwordToken, totp, twoStepToken } from "./support/totp";
+import { claimTotp, passwordToken, totp, twoStepToken } from "./support/totp";
 
 /**
  * Two-step sign-in for office admins (migration 20261130000100): code after
@@ -33,7 +33,7 @@ test("an office admin types an authenticator code after the password; a wrong co
     await page.getByLabel("6-digit code").fill(right === "123456" ? "654321" : "123456");
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "That code didn't work" })).toBeVisible();
-    await page.getByLabel("6-digit code").fill(totp(u.totpSecret!));
+    await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/manage/employees");
@@ -56,7 +56,7 @@ test("a password reset asks an office admin for the code first, then shows the n
     await expect(page).toHaveURL(/\/two-step$/);
     await page.goto("/set-password");
     await expect(page).toHaveURL(/\/two-step\?next=(%2F|\/)set-password$/);
-    await page.getByLabel("6-digit code").fill(totp(u.totpSecret!));
+    await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page).toHaveURL(/\/set-password$/);
     await expect(page.getByLabel("New password")).toBeVisible();
@@ -104,7 +104,7 @@ test("a new office admin sets up the authenticator on first sign-in; another adm
     await expect(page.getByRole("link", { name: /Open in my authenticator app/ })).toHaveAttribute("href", /^otpauth:\/\/totp\//);
     await page.getByText("Can't scan? Type this key instead").click();
     const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-    await page.getByLabel("6-digit code").fill(totp(secret));
+    await page.getByLabel("6-digit code").fill(await claimTotp(secret));
     await page.getByRole("button", { name: "Confirm" }).click();
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/manage/employees");
