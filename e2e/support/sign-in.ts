@@ -29,7 +29,13 @@ export async function signInAs(page: Page, u: Pick<RoleUser, "email" | "password
     // Each code is claimed so no other test uses it (see claimTotp).
     await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret));
     await page.getByRole("button", { name: "Confirm" }).click();
-    await page.waitForURL((url) => !url.pathname.startsWith("/two-step"), { timeout: 20_000 });
+    const alert = page.getByRole("alert");
+    const outcome = await Promise.race([
+      page.waitForURL((url) => !url.pathname.startsWith("/two-step"), { timeout: 20_000 }).then(() => "ok"),
+      alert.first().waitFor({ timeout: 20_000 }).then(async () => (await alert.first().textContent())?.trim() || "an error with no message"),
+    ]);
+    // Say why, so a failure points at its cause (wrong code, too many tries…).
+    if (outcome !== "ok") throw new Error(`authenticator code not accepted: ${outcome}`);
     const host = new URL(page.url()).hostname;
     twoStepCookies.set(u.email, (await page.context().cookies()).filter((c) => c.domain.replace(/^\./, "") === host && c.name.startsWith("sb-")));
   }
