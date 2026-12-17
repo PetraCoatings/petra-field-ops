@@ -4,7 +4,7 @@
  * set it up and to get a two-step ("aal2") sign-in token through the API.
  */
 import { createHash, createHmac } from "node:crypto";
-import { closeSync, mkdirSync, openSync } from "node:fs";
+import { closeSync, mkdirSync, openSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "@playwright/test";
@@ -56,12 +56,50 @@ export async function claimTotp(secret: string): Promise<string> {
       }
     }
     const wait = left + 500;
-    try {
-      test.info().setTimeout(test.info().timeout + wait);
-    } catch {
-      // not inside a test (setup): nothing to extend
-    }
+    allowExtra(wait);
     await new Promise((r) => setTimeout(r, wait));
+  }
+}
+
+/** Adds a wait to the current test's time limit (no-op outside a test). */
+function allowExtra(ms: number) {
+  try {
+    test.info().setTimeout(test.info().timeout + ms);
+  } catch {
+    // not inside a test (setup): nothing to extend
+  }
+}
+
+/**
+ * Runs one whole two-step sign-in (password, then code) for this
+ * authenticator, one test worker at a time. When a sign-in finishes its code
+ * step, Supabase ends that person's other sign-ins still waiting for a code,
+ * so parallel sign-ins as the shared test admin must take turns. Time spent
+ * waiting for a turn is added to the test's time limit.
+ */
+export async function oneSignInAtATime<T>(secret: string, run: () => Promise<T>): Promise<T> {
+  const dir = join(tmpdir(), "petra-e2e-totp");
+  mkdirSync(dir, { recursive: true });
+  const lock = join(dir, `${createHash("sha256").update(secret).digest("hex").slice(0, 16)}.lock`);
+  for (;;) {
+    try {
+      closeSync(openSync(lock, "wx"));
+      break;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+      try {
+        if (Date.now() - statSync(lock).mtimeMs > 90_000) rmSync(lock, { force: true }); // left by a crashed worker
+      } catch {
+        // just released
+      }
+      allowExtra(500);
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  }
+  try {
+    return await run();
+  } finally {
+    rmSync(lock, { force: true });
   }
 }
 
@@ -112,7 +150,11 @@ export function twoStepToken(email: string, password: string, secret: string): P
   return t;
 }
 
-async function newTwoStepToken(email: string, password: string, secret: string): Promise<string> {
+function newTwoStepToken(email: string, password: string, secret: string): Promise<string> {
+  return oneSignInAtATime(secret, () => passwordThenCode(email, password, secret));
+}
+
+async function passwordThenCode(email: string, password: string, secret: string): Promise<string> {
   const token = await passwordToken(email, password);
   const user = (await (await fetch(`${url()}/auth/v1/user`, { headers: { apikey: key(), Authorization: `Bearer ${token}` } })).json()) as {
     factors?: { id: string; status: string }[];

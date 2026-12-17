@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { devices, expect, test } from "@playwright/test";
 import { api, readRoleUsers, signedInTestsEnabled, type RoleUser } from "./support/role-users";
 import { signInAs } from "./support/sign-in";
-import { claimTotp, passwordToken, totp, twoStepToken } from "./support/totp";
+import { claimTotp, oneSignInAtATime, passwordToken, totp, twoStepToken } from "./support/totp";
 
 /**
  * Two-step sign-in for office admins (migration 20261130000100): code after
@@ -20,22 +20,25 @@ test("an office admin types an authenticator code after the password; a wrong co
   try {
     const page = await c.newPage();
     const u = admin();
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(u.email);
-    await page.getByLabel("Password", { exact: true }).fill(u.password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/two-step$/);
-    await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
-    // Before the code, the office pages send them back here.
-    await page.goto("/manage/employees");
-    await expect(page).toHaveURL(/\/two-step$/);
-    const right = totp(u.totpSecret!);
-    await page.getByLabel("6-digit code").fill(right === "123456" ? "654321" : "123456");
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "That code didn't work" })).toBeVisible();
-    await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    // Other tests sign in as this admin too: take turns (see oneSignInAtATime).
+    await oneSignInAtATime(u.totpSecret!, async () => {
+      await page.goto("/login");
+      await page.getByLabel("Email").fill(u.email);
+      await page.getByLabel("Password", { exact: true }).fill(u.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await expect(page).toHaveURL(/\/two-step$/);
+      await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+      // Before the code, the office pages send them back here.
+      await page.goto("/manage/employees");
+      await expect(page).toHaveURL(/\/two-step$/);
+      const right = totp(u.totpSecret!);
+      await page.getByLabel("6-digit code").fill(right === "123456" ? "654321" : "123456");
+      await page.getByRole("button", { name: "Confirm" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "That code didn't work" })).toBeVisible();
+      await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
+      await page.getByRole("button", { name: "Confirm" }).click();
+      await expect(page).toHaveURL(/\/$/);
+    });
     await page.goto("/manage/employees");
     await expect(page.getByRole("heading", { name: "Employees", level: 1 })).toBeVisible();
   } finally {
@@ -49,16 +52,18 @@ test("a password reset asks an office admin for the code first, then shows the n
     const page = await c.newPage();
     const u = admin();
     // Signed in with the password only (as a reset email link does).
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(u.email);
-    await page.getByLabel("Password", { exact: true }).fill(u.password);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page).toHaveURL(/\/two-step$/);
-    await page.goto("/set-password");
-    await expect(page).toHaveURL(/\/two-step\?next=(%2F|\/)set-password$/);
-    await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
-    await page.getByRole("button", { name: "Confirm" }).click();
-    await expect(page).toHaveURL(/\/set-password$/);
+    await oneSignInAtATime(u.totpSecret!, async () => {
+      await page.goto("/login");
+      await page.getByLabel("Email").fill(u.email);
+      await page.getByLabel("Password", { exact: true }).fill(u.password);
+      await page.getByRole("button", { name: "Sign in" }).click();
+      await expect(page).toHaveURL(/\/two-step$/);
+      await page.goto("/set-password");
+      await expect(page).toHaveURL(/\/two-step\?next=(%2F|\/)set-password$/);
+      await page.getByLabel("6-digit code").fill(await claimTotp(u.totpSecret!));
+      await page.getByRole("button", { name: "Confirm" }).click();
+      await expect(page).toHaveURL(/\/set-password$/);
+    });
     await expect(page.getByLabel("New password")).toBeVisible();
   } finally {
     await c.close();
@@ -71,7 +76,8 @@ test("a password alone gives an office admin no admin powers in the database", a
     (await (
       await fetch(`${process.env.E2E_SUPABASE_URL}/rest/v1/employees?select=id`, { headers: { apikey: process.env.E2E_SUPABASE_KEY!, Authorization: `Bearer ${token}` } })
     ).json()) as unknown[];
-  expect(await read(await passwordToken(u.email, u.password))).toHaveLength(1); // only themselves
+  // (Taking a turn: another test finishing its code step would end this password-only sign-in.)
+  expect(await oneSignInAtATime(u.totpSecret!, async () => read(await passwordToken(u.email, u.password)))).toHaveLength(1); // only themselves
   expect((await read(await twoStepToken(u.email, u.password, u.totpSecret!))).length).toBeGreaterThan(1);
 });
 
