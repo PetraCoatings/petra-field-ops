@@ -30,7 +30,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
     .rpc("get_my_profile")
     .maybeSingle<{ preferred_locale: "en" | "es"; role: string }>();
   if (!profile) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { status: "error", message: "auth.noAccess" };
   }
   (await cookies()).set(LOCALE_COOKIE, profile.preferred_locale, COOKIE_OPTS);
@@ -75,6 +75,8 @@ export async function setPassword(_prev: FormState, formData: FormData): Promise
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // This device only. (Supabase's default signs the person out on EVERY device,
+  // so signing out of the office computer would also sign out their phone.)
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/login");
 }
