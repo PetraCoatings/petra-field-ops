@@ -80,7 +80,7 @@ export default async function DailyReportPage({ params, searchParams }: PageProp
   ]);
   const name = (x: string | null) => (x ? (names.get(x)?.display_name ?? "?") : "?");
   // Started after the day it covers (filled in later): say so, so nobody reads it as same-day notes.
-  const startedOn = localDate(new Date(dfr.created_at as string), (await clockSettings()).timezone);
+  const startedOn = localDate(Date.parse(dfr.created_at as string), (await clockSettings()).timezone);
   const writtenLater =
     startedOn > date ? (
       <p className="rounded-2xl bg-amber-100 px-4 py-3 text-base font-semibold text-amber-950">
