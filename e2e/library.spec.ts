@@ -71,7 +71,12 @@ test("office manages products and data sheets; crews can open SDS", async ({ bro
 
     // ---- Office admin approves
     const a = await signIn(browser, admin);
-    await a.goto(p.url().replace(/^https?:\/\/[^/]+/, ""));
+    // Slow signal: the page shows before its code has arrived. Tapping Approve then must still work.
+    await a.route("**/_next/static/**/*.js*", async (route) => {
+      await new Promise((r) => setTimeout(r, 1500));
+      await route.continue();
+    });
+    await a.goto(p.url().replace(/^https?:\/\/[^/]+/, ""), { waitUntil: "commit" });
     await a.getByRole("button", { name: "Approve specs" }).click();
     await expect(a.getByText(/Approved by .+\. Crews can see this product\./)).toBeVisible();
 
