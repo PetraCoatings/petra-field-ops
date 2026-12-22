@@ -395,6 +395,9 @@ test("plan acceptance: offline clock-in, daily report draft and photo all arrive
     await page.goto(`/jobs/${job.id}`); // saved again, now showing today's report
     const before = new Date().toISOString();
 
+    // The report was opened by an in-app link, so its copy is fetched in the background: wait for it before losing signal.
+    for (const path of [reportUrl, `/jobs/${job.id}`]) await expect.poll(() => page.evaluate(async (u) => Boolean(await caches.match(u)), path), { timeout: 30_000 }).toBe(true);
+
     // ---- No signal for the rest of the day
     await context.setOffline(true);
     await page.goto("/time-clock");
