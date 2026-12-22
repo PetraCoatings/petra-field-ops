@@ -68,6 +68,7 @@ export type AppSettingsRow = {
   self_edit_window_hours: number;
   gps_on_category_switch: boolean;
   dew_point_margin_f: string;
+  per_diem_daily_rate: string | number;
 };
 
 export const PROJECT_STATUSES: ProjectStatus[] = [
