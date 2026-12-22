@@ -349,7 +349,8 @@ test("no signal: presses are saved on the phone and sent with their original tim
       localStorage.setItem("petra.outbox.v1", JSON.stringify(list));
     }, emp);
     await page.goto("/sync");
-    await page.getByRole("button", { name: "Send now" }).click();
+    // The page may have sent it by itself already; then there's nothing left to send.
+    await page.getByRole("button", { name: "Send now" }).click({ timeout: 5_000 }).catch(() => {});
     const refused = page.getByRole("list", { name: "Time clock presses on this phone" }).getByRole("listitem").filter({ hasText: "Not accepted" });
     await expect(refused).toContainText("The server didn't accept it: That time is before your last entry.");
     await expect(page.getByRole("link", { name: "1 time clock press(es) not accepted" })).toBeVisible();
