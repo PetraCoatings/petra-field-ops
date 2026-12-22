@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { KeyRound, LogOut, Smartphone } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { TextField } from "@/components/ui/field";
-import { signOut } from "@/lib/actions/auth";
+import { SignOutForm } from "@/components/sign-out-form";
 import { createClient } from "@/lib/supabase/client";
 
 type Setup = { factorId: string; qr: string; secret: string; uri: string };
@@ -118,12 +118,12 @@ export function TwoStepForm({ mode, factorId, required, next }: { mode: "enroll"
           {codeForm}
         </>
       )}
-      <form action={signOut}>
+      <SignOutForm>
         <button type="submit" className={`${buttonClasses("ghost", "md")} w-full`}>
           <LogOut aria-hidden className="size-5" />
           {t("signOut")}
         </button>
-      </form>
+      </SignOutForm>
     </div>
   );
 }

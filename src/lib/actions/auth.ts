@@ -23,7 +23,13 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: email!, password });
-  if (error) return { status: "error", message: "auth.invalidCredentials" };
+  if (error) {
+    // Only a refused password is "don't match": otherwise people keep retyping a
+    // correct password when the problem is too many tries or no connection.
+    if (error.status === 429) return { status: "error", message: "auth.tooManySignIns" };
+    if (!error.status || error.status >= 500) return { status: "error", message: "auth.signInUnavailable" };
+    return { status: "error", message: "auth.invalidCredentials" };
+  }
 
   // A valid password is not enough: the person must be an ACTIVE employee.
   const { data: profile } = await supabase
@@ -71,12 +77,4 @@ export async function setPassword(_prev: FormState, formData: FormData): Promise
     return { status: "error", message: "auth.linkInvalid" };
   }
   redirect("/");
-}
-
-export async function signOut() {
-  const supabase = await createClient();
-  // This device only. (Supabase's default signs the person out on EVERY device,
-  // so signing out of the office computer would also sign out their phone.)
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login");
 }

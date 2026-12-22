@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Plus, Save, Send, Trash2, TriangleAlert } from "lucide-react";
@@ -77,6 +77,22 @@ function toPayload(s: State, products: Map<string, PickerProduct>) {
   };
 }
 
+/**
+ * The last draft saved on this phone. Saving refreshes the page, which starts
+ * a new editor for the new version, sometimes before the old one could show
+ * "Draft saved": kept here so whichever editor is on screen shows it.
+ */
+let lastSave: { id: string; version: number; text: string } | null = null;
+const lastSaveListeners = new Set<() => void>();
+function setLastSave(v: typeof lastSave) {
+  lastSave = v;
+  lastSaveListeners.forEach((fn) => fn());
+}
+const onLastSave = (fn: () => void) => {
+  lastSaveListeners.add(fn);
+  return () => void lastSaveListeners.delete(fn);
+};
+
 export function DfrEditor({
   id,
   initial,
@@ -144,7 +160,9 @@ export function DfrEditor({
     return () => clearTimeout(timer);
   }, [s, version, localKey]);
   const [busy, start] = useTransition();
-  const [message, setMessage] = useState<{ kind: "ok" | "error" | "saved"; text: string } | null>(null);
+  const [problem, setMessage] = useState<{ kind: "error" | "saved"; text: string } | null>(null);
+  const saved = useSyncExternalStore(onLastSave, () => lastSave, () => null);
+  const message = problem ?? (saved?.id === id && saved.version === version ? { kind: "ok" as const, text: saved.text } : null);
   const [conflict, setConflict] = useState<Extract<SaveResult, { error: "conflict" }>["server"] | null>(null);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [extraName, setExtraName] = useState("");
@@ -160,6 +178,7 @@ export function DfrEditor({
   const save = (submit: boolean, basedOn = version) =>
     start(async () => {
       setMessage(null);
+      setLastSave(null);
       setConfirmSubmit(false);
       const content = toPayload(s, byId);
       let r: SaveResult;
@@ -184,7 +203,7 @@ export function DfrEditor({
           router.refresh();
           return;
         }
-        setMessage({ kind: "ok", text: t("saved", { time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }) });
+        setLastSave({ id, version: r.version, text: t("saved", { time: new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) }) });
         return;
       }
       if (r.error === "conflict") return setConflict(r.server);

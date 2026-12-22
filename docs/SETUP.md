@@ -67,19 +67,20 @@ npm run dev
 
 ## Test database (browser tests)
 
-The browser tests create and delete people, jobs and time, so they run against
-a **separate, free Supabase project** ("petra-field-ops-dev", in its own free
-organization), never the live one (`e2e/support/global-setup.ts` refuses the
-live project). In GitHub Actions (`.github/workflows/ci.yml`) every run:
+The browser tests create and delete people, jobs and time, so they never touch
+the live project (`e2e/support/global-setup.ts` refuses it). In GitHub Actions
+(`.github/workflows/ci.yml`) every run starts its **own temporary Supabase** on
+GitHub's machine (`scripts/start-test-supabase.sh`): database, sign-in, API and
+file storage, built from `supabase/config.toml` and every file in
+`supabase/migrations/`. It is thrown away when the run ends. No secrets are
+needed, runs don't wait for each other, and a migration can still be edited
+until it has been run on the live database.
 
-1. applies any new `supabase/migrations/*.sql` to the test project
-   (`scripts/apply-migrations.sh`, which also refuses the live project), then
-2. runs all browser tests against it, one run at a time.
-
-Repository secrets: `DEV_SUPABASE_URL`, `DEV_SUPABASE_PUBLISHABLE_KEY`,
-`DEV_SUPABASE_SECRET_KEY`, `DEV_SUPABASE_DB_URL` (the test project's session
-pooler connection string). The live database is still updated by pasting each
+To run the tests this way on your own machine (needs Docker), follow the notes
+at the top of the script. The live database is still updated by pasting each
 new migration into its SQL Editor.
 
-A free project pauses after a week without use; if the browser tests start
-failing to connect, open the test project in Supabase and click **Restore**.
+Until December 2026 the tests shared one free Supabase project
+("petra-field-ops-dev", the `DEV_SUPABASE_*` secrets). It stopped answering for
+up to 24 seconds at a time, which failed tests at random. The tests no longer
+use it.

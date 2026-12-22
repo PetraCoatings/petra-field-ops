@@ -8,6 +8,7 @@ import { buttonClasses } from "@/components/ui/button-styles";
 import { useRuntimeT } from "@/components/ui/form-message";
 import { PRODUCT_CATEGORIES } from "@/domain/library/product";
 import { saveProduct, setProductActive, setProductApproval } from "@/lib/actions/library";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export type ProductForm = Record<
   | "name"
@@ -59,6 +60,7 @@ export function ProductEditor({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ tone: "error" | "success" | "warning"; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
+  const ready = useHydrated(); // a tap before the page has started up would do nothing
   const set = (k: keyof ProductForm, v: string) => setF((x) => ({ ...x, [k]: v }));
 
   const save = () =>
@@ -123,7 +125,7 @@ export function ProductEditor({
               await setProductApproval(id, status !== "approved");
               router.refresh();
             })}
-            disabled={pending}
+            disabled={pending || !ready}
             className={buttonClasses(status === "approved" ? "secondary" : "primary", "md")}
           >
             {status === "approved" ? t("unapprove") : t("approve")}

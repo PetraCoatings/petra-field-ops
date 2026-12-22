@@ -61,7 +61,9 @@ up after themselves and never touch payroll, but live data and tests shouldn't s
 
 - [x] Owner: create a second, **free** Supabase project named "petra-field-ops-dev".
   Its keys are the four `DEV_SUPABASE_*` GitHub secrets (see `docs/SETUP.md`).
-- [x] Claude: apply all migrations there and point the tests at it (CI does this on every run).
+- [x] Claude: apply all migrations there and point the tests at it.
+- [x] Claude: since December 2026 each test run uses its own temporary database instead
+  (see `docs/SETUP.md`); this project is no longer used by the tests.
 
 ## 6. Recommended
 

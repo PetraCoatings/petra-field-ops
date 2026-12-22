@@ -349,7 +349,8 @@ test("no signal: presses are saved on the phone and sent with their original tim
       localStorage.setItem("petra.outbox.v1", JSON.stringify(list));
     }, emp);
     await page.goto("/sync");
-    await page.getByRole("button", { name: "Send now" }).click();
+    // The page may have sent it by itself already; then there's nothing left to send.
+    await page.getByRole("button", { name: "Send now" }).click({ timeout: 5_000 }).catch(() => {});
     const refused = page.getByRole("list", { name: "Time clock presses on this phone" }).getByRole("listitem").filter({ hasText: "Not accepted" });
     await expect(refused).toContainText("The server didn't accept it: That time is before your last entry.");
     await expect(page.getByRole("link", { name: "1 time clock press(es) not accepted" })).toBeVisible();
@@ -393,6 +394,9 @@ test("plan acceptance: offline clock-in, daily report draft and photo all arrive
     const reportUrl = new URL(page.url()).pathname;
     await page.goto(`/jobs/${job.id}`); // saved again, now showing today's report
     const before = new Date().toISOString();
+
+    // The report was opened by an in-app link, so its copy is fetched in the background: wait for it before losing signal.
+    for (const path of [reportUrl, `/jobs/${job.id}`]) await expect.poll(() => page.evaluate(async (u) => Boolean(await caches.match(u)), path), { timeout: 30_000 }).toBe(true);
 
     // ---- No signal for the rest of the day
     await context.setOffline(true);
