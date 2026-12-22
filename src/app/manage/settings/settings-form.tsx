@@ -85,6 +85,7 @@ export function SettingsForm({ settings }: { settings: AppSettingsRow }) {
           ))}
         </div>
       </fieldset>
+      <CheckboxField label={t("readReceipts")} name="read_receipts" defaultChecked={settings.read_receipts} help={t("readReceiptsHelp")} />
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
     </form>
   );

@@ -257,7 +257,9 @@
     "perDiemRate": "Viáticos por día ($)",
     "perDiemRateHelp": "Se usa en viajes nuevos. Los viajes ya iniciados conservan la cantidad con la que empezaron.",
     "accounts": "Cuentas de QuickBooks",
-    "accountsHelp": "El nombre de la cuenta para cada categoría de gasto, tal como está en QuickBooks. Por ejemplo, Combustible: Job Expenses: Fuel."
+    "accountsHelp": "El nombre de la cuenta para cada categoría de gasto, tal como está en QuickBooks. Por ejemplo, Combustible: Job Expenses: Fuel.",
+    "readReceipts": "Llenar los recibos con la foto",
+    "readReceiptsHelp": "Lee la tienda, la fecha y la cantidad de la foto, y sugiere una categoría y qué fue. La persona lo revisa antes de guardar. Las fotos se envían a Anthropic (Claude) para leerlas. Solo funciona si ANTHROPIC_API_KEY está en Vercel."
   },
   "audit": {
     "title": "Registro de cambios",
@@ -2029,6 +2031,8 @@
     "showAll": "Ver los {count} recibos",
     "photos": "Foto del recibo (obligatoria)",
     "photosHelp": "Que se vean la tienda, la fecha y el total. Si el recibo es largo, tome más de una.",
+    "readingPhoto": "Leyendo el recibo… Puede seguir escribiendo.",
+    "filledFromPhoto": "Llenado con la foto. Revise cada campo antes de guardar.",
     "takePhoto": "Tomar una foto",
     "anotherPhoto": "Tomar otra foto",
     "pickPhoto": "Elegir del teléfono",

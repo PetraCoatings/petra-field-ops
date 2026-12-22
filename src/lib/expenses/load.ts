@@ -3,6 +3,7 @@ import type { Category, Expense, PaidWith, Reimbursement } from "@/domain/expens
 import { toCents } from "@/domain/money/money";
 import { fetchAll } from "@/lib/db/fetch-all";
 import { createClient } from "@/lib/supabase/server";
+import { hasReadingKey } from "./read-receipt";
 
 type Client = Awaited<ReturnType<typeof createClient>>;
 export type ExpensePhoto = { id: string; storagePath: string; thumbPath: string };
@@ -117,4 +118,11 @@ export async function myReimbursementJobs(): Promise<Map<string, string>> {
 export async function reimbursementsWaiting(): Promise<number> {
   const { count } = await (await createClient()).from("expenses").select("id", { count: "exact", head: true }).eq("status", "active").eq("reimbursement", "waiting");
   return count ?? 0;
+}
+
+/** Can receipts be filled in from their photo? Needs the key on the server and the switch in Settings. */
+export async function photoReadingOn(): Promise<boolean> {
+  if (!hasReadingKey()) return false;
+  const { data } = await (await createClient()).from("app_settings").select("read_receipts").single();
+  return data?.read_receipts === true;
 }

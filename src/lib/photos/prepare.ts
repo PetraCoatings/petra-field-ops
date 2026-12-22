@@ -15,7 +15,7 @@ export function fit(w: number, h: number, max: number): { width: number; height:
   return { width: Math.max(1, Math.round(w * scale)), height: Math.max(1, Math.round(h * scale)) };
 }
 
-async function toJpeg(bitmap: ImageBitmap, max: number, quality: number): Promise<{ blob: Blob; width: number; height: number }> {
+export async function toJpeg(bitmap: ImageBitmap, max: number, quality: number): Promise<{ blob: Blob; width: number; height: number }> {
   const { width, height } = fit(bitmap.width, bitmap.height, max);
   const canvas = document.createElement("canvas");
   canvas.width = width;

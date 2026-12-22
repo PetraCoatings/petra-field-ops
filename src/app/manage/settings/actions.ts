@@ -40,6 +40,7 @@ export async function updateSettings(_prev: FormState, fd: FormData): Promise<Fo
       dew_point_margin_f: margin,
       per_diem_daily_rate: centsToDecimal(perDiem!),
       expense_accounts: accounts,
+      read_receipts: bool(fd, "read_receipts"),
     })
     .eq("id", true);
   if (error) return { status: "error", message: "common.genericError" };

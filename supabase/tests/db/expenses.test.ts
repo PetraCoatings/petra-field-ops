@@ -276,11 +276,13 @@ describe("the QuickBooks report", () => {
     });
   });
 
-  it("only an office admin sets the QuickBooks accounts", async () => {
+  it("only an office admin sets the QuickBooks accounts and turns photo reading off", async () => {
     await story(async ({ as, q }) => {
       await as(U.pm);
       expect(await q("update public.app_settings set expense_accounts = '{\"fuel\": \"x\"}' returning id")).toEqual([]);
+      expect(await q("update public.app_settings set read_receipts = false returning id")).toEqual([]);
       await as(U.admin);
+      expect(await q("update public.app_settings set read_receipts = false returning read_receipts")).toEqual([{ read_receipts: false }]);
       expect(await q("update public.app_settings set expense_accounts = '{\"fuel\": \"Job Expenses: Fuel\"}' returning expense_accounts")).toEqual([{ expense_accounts: { fuel: "Job Expenses: Fuel" } }]);
       await expect(q("update public.app_settings set expense_accounts = '[]'")).rejects.toThrow(/check constraint/);
     });

@@ -38,6 +38,8 @@ After that, the admin invites everyone else from **Management → Employees**.
 
 Copy `.env.example` to `.env.local` and fill in values from **Project Settings → API Keys**. In Vercel, add the same variables under **Settings → Environment Variables**. `SUPABASE_SECRET_KEY` must never be prefixed with `NEXT_PUBLIC_` and must never be pasted into chat or committed.
 
+`ANTHROPIC_API_KEY` (optional, server only, same rules) lets the app fill in expense receipts from their photo. The photos are sent to Anthropic to be read. Without the key, or with the switch in Management → Settings turned off, receipts are filled in by hand.
+
 ## 4. Run locally
 
 ```bash

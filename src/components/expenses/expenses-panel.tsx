@@ -16,7 +16,7 @@ import { useQueuedReceipts } from "./use-queued-receipts";
 const FIRST = 5;
 
 /** "Job expenses" on the job screen: add a receipt and see the job's receipts, including ones still on this phone. */
-export function ExpensesPanel({ owner, projectId, jobName, timezone, asOf, expenses, thumbs, names }: { owner: string; projectId: string; jobName: string; timezone: string; asOf: number; expenses: Expense[]; thumbs: Record<string, string>; names: Record<string, string> }) {
+export function ExpensesPanel({ owner, projectId, jobName, timezone, asOf, expenses, readPhotos, thumbs, names }: { owner: string; projectId: string; jobName: string; timezone: string; asOf: number; expenses: Expense[]; readPhotos: boolean; thumbs: Record<string, string>; names: Record<string, string> }) {
   const t = useTranslations("expenses");
   const locale = useLocale();
   const router = useRouter();
@@ -48,6 +48,7 @@ export function ExpensesPanel({ owner, projectId, jobName, timezone, asOf, expen
           owner={owner}
           projectId={projectId}
           jobName={jobName}
+          readPhotos={readPhotos}
           today={localDate(now, timezone)}
           onCancel={() => setOpen(false)}
           onDone={(r) => {

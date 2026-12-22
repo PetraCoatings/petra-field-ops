@@ -71,6 +71,7 @@ export type AppSettingsRow = {
   per_diem_daily_rate: string | number;
   /** Expense category → QuickBooks account name. */
   expense_accounts: Partial<Record<string, string>>;
+  read_receipts: boolean;
 };
 
 export const PROJECT_STATUSES: ProjectStatus[] = [

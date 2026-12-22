@@ -1,18 +1,20 @@
 "use client";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Camera, Images, X } from "lucide-react";
+import { Camera, Images, ScanText, X } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { MAX_PHOTOS, receiptProblem, type ExpenseError } from "@/domain/expenses/expenses";
+import { fillIn } from "@/domain/expenses/reading";
 import { parseMoney } from "@/domain/money/money";
 import { submitReceipt, type ReceiptPhoto } from "@/lib/offline/receipt-queue";
 import { preparePhoto } from "@/lib/photos/prepare";
 import { ReceiptFields, type FieldValues } from "./receipt-fields";
+import { usePhotoReading } from "./use-photo-reading";
 
 type Shot = ReceiptPhoto & { url: string };
 
 /** Add receipt: photos first, then the details. Saved on the phone before it's sent, so no signal is fine. */
-export function ReceiptForm({ owner, projectId, jobName, today, onDone, onCancel }: { owner: string; projectId: string; jobName: string; today: string; onDone: (r: "sent" | "queued") => void; onCancel: () => void }) {
+export function ReceiptForm({ owner, projectId, jobName, readPhotos, today, onDone, onCancel }: { owner: string; projectId: string; jobName: string; readPhotos: boolean; today: string; onDone: (r: "sent" | "queued") => void; onCancel: () => void }) {
   const t = useTranslations("expenses");
   const camera = useRef<HTMLInputElement>(null);
   const library = useRef<HTMLInputElement>(null);
@@ -23,6 +25,10 @@ export function ReceiptForm({ owner, projectId, jobName, today, onDone, onCancel
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ExpenseError | null>(null);
 
+  // What the person typed or chose themselves is never replaced by what's read from the photo.
+  const touched = useRef(new Set<string>());
+  const photo = usePhotoReading(readPhotos, (r) => setValues((v) => ({ ...v, ...fillIn(r, touched.current) })));
+
   const urls = useRef<string[]>([]);
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -32,17 +38,21 @@ export function ReceiptForm({ owner, projectId, jobName, today, onDone, onCancel
     if (files.length === 0) return;
     setReading(true);
     setError(null);
+    const all: Shot[] = [...shots];
     for (const f of files) {
       try {
         const p = await preparePhoto(f);
         const url = URL.createObjectURL(p.thumb);
         urls.current.push(url);
-        setShots((s) => [...s, { id: crypto.randomUUID(), full: p.full, thumb: p.thumb, width: p.width, height: p.height, url }]);
+        const shot = { id: crypto.randomUUID(), full: p.full, thumb: p.thumb, width: p.width, height: p.height, url };
+        all.push(shot);
+        setShots((s) => [...s, shot]);
       } catch {
         setError("bad_photo");
       }
     }
     setReading(false);
+    if (all.length > shots.length) void photo.read(all.map((s) => s.full));
   };
 
   const save = async (e: SyntheticEvent) => {
@@ -50,6 +60,7 @@ export function ReceiptForm({ owner, projectId, jobName, today, onDone, onCancel
     const cents = parseMoney(values.amount);
     const problem = receiptProblem({ ...values, cents, category: values.category || null }, today, shots.length);
     if (problem || cents === null || !values.category) return setError(problem ?? "invalid");
+    photo.stop();
     setSaving(true);
     setError(null);
     const r = await submitReceipt({
@@ -108,7 +119,22 @@ export function ReceiptForm({ owner, projectId, jobName, today, onDone, onCancel
         <input ref={library} type="file" accept="image/*" multiple hidden aria-label={t("pickPhoto")} data-testid="receipt-input" onChange={(e) => void onFiles(e.currentTarget)} />
         <p className="text-sm text-neutral-600">{t("photosHelp")}</p>
       </div>
-      <ReceiptFields value={values} onChange={(p) => setValues((v) => ({ ...v, ...p }))} today={today} />
+      <div role="status">
+        {photo.state !== "idle" && (
+          <p className={`flex items-center gap-2 rounded-xl px-4 py-3 font-medium ${photo.state === "reading" ? "bg-neutral-100 text-neutral-800" : "bg-amber-50 text-amber-950"}`}>
+            <ScanText aria-hidden className="size-6 shrink-0" />
+            {t(photo.state === "reading" ? "readingPhoto" : "filledFromPhoto")}
+          </p>
+        )}
+      </div>
+      <ReceiptFields
+        value={values}
+        onChange={(p) => {
+          Object.keys(p).forEach((k) => touched.current.add(k));
+          setValues((v) => ({ ...v, ...p }));
+        }}
+        today={today}
+      />
       {error && (
         <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-base font-medium text-red-900">
           {t(`errors.${error}`)}

@@ -248,3 +248,48 @@ test("expense report: accounts, category fixes, Reconciled, filters and the down
     await deleteTestProject(job.id);
   }
 });
+
+test("receipt filled in from its photo: the person's own words stay, nothing is saved until they tap Save", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const lead = user("crew_lead");
+  const job = await createTestProject([lead]);
+  await updateTestProject(job.id, { crew_lead_id: await employeeId(lead) });
+  const a = await signIn(browser, lead);
+  const saved = async () => ((await (await api(`/rest/v1/expenses?select=vendor,amount,category,description&project_id=eq.${job.id}`)).json()) as unknown[]) ?? [];
+  try {
+    const page = a.page;
+    // The reading itself has its own tests (read-receipt.test.ts); here it answers when we say so.
+    let answer = () => {};
+    const held = new Promise<void>((r) => (answer = r));
+    const photosSent: number[] = [];
+    await a.c.route("**/api/expenses/read", async (route) => {
+      photosSent.push((route.request().postDataJSON() as { photos: string[] }).photos.length);
+      await held;
+      await route.fulfill({ json: { reading: { vendor: "Harbor Freight", amount: "38.50", category: "tools", description: "socket set" } } });
+    });
+    await page.goto(`/jobs/${job.id}`);
+    await expect(card(page)).toHaveAttribute("data-ready", "true");
+    await card(page).getByRole("button", { name: "Add receipt" }).click();
+    const form = card(page).getByRole("form", { name: "Add receipt" });
+    await form.getByTestId("receipt-input").setInputFiles([shot("1.png"), shot("2.png")]);
+    await expect(form.getByRole("status")).toContainText("Reading the receipt");
+    await form.getByLabel("What was it?").fill("sockets for the grinder");
+    answer();
+    await expect(form.getByRole("status")).toContainText("Check every field before you save.");
+    await expect(form.getByLabel("Vendor")).toHaveValue("Harbor Freight");
+    await expect(form.getByLabel("Amount")).toHaveValue("38.50");
+    await expect(form.getByLabel("Category")).toHaveValue("tools");
+    await expect(form.getByLabel("What was it?")).toHaveValue("sockets for the grinder");
+    expect(photosSent).toEqual([2]);
+    expect(await saved()).toEqual([]);
+
+    await form.getByLabel("Amount").fill("38.55"); // the person corrects it
+    await form.getByRole("button", { name: "Save receipt" }).click();
+    await expect(card(page).getByRole("status")).toHaveText("Receipt saved.", { timeout: 20_000 });
+    expect(await saved()).toEqual([{ vendor: "Harbor Freight", amount: 38.55, category: "tools", description: "sockets for the grinder" }]);
+  } finally {
+    await a.c.close();
+    await removeReceiptFiles(job.id);
+    await deleteTestProject(job.id);
+  }
+});

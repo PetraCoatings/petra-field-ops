@@ -257,7 +257,9 @@
     "perDiemRate": "Per diem per day ($)",
     "perDiemRateHelp": "Used for new trips. Trips already started keep the rate they started with.",
     "accounts": "QuickBooks accounts",
-    "accountsHelp": "The account name each expense category goes to, exactly as in QuickBooks. For example, Fuel: Job Expenses: Fuel."
+    "accountsHelp": "The account name each expense category goes to, exactly as in QuickBooks. For example, Fuel: Job Expenses: Fuel.",
+    "readReceipts": "Fill in receipts from their photo",
+    "readReceiptsHelp": "Reads the store, date and amount from the photo, and suggests a category and what it was. The person checks it before saving. Photos are sent to Anthropic (Claude) to be read. Works only when ANTHROPIC_API_KEY is set in Vercel."
   },
   "audit": {
     "title": "Audit Log",
@@ -2029,6 +2031,8 @@
     "showAll": "Show all {count} receipts",
     "photos": "Photo of the receipt (required)",
     "photosHelp": "Get the store, date and total in the picture. Take more than one for a long receipt.",
+    "readingPhoto": "Reading the receipt… You can keep typing.",
+    "filledFromPhoto": "Filled in from the photo. Check every field before you save.",
     "takePhoto": "Take a photo",
     "anotherPhoto": "Take another photo",
     "pickPhoto": "Pick from phone",

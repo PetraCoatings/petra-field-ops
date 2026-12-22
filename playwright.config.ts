@@ -14,6 +14,10 @@ const env = {
   // secret key (never a key for another project that happens to be set).
   SUPABASE_SECRET_KEY: process.env.E2E_SUPABASE_SECRET_KEY ?? "",
   SUPABASE_SERVICE_ROLE_KEY: "",
+  // Receipt photo reading is on but its service can't be reached, so every
+  // receipt test also proves the form still works without it. Never a real key.
+  ANTHROPIC_API_KEY: "e2e-placeholder",
+  ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
 };
 
 export default defineConfig({
