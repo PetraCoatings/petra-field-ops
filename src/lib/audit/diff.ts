@@ -3,9 +3,14 @@ const IGNORED = new Set(["updated_at", "created_at", "id", "display_name"]);
 
 export type FieldChange = { field: string; before?: string; after?: string };
 
+/** Longer than any note a person can type. */
+const MAX_SHOWN = 2000;
+
 function show(v: unknown): string {
   if (v === null || v === undefined) return "∅";
-  return typeof v === "object" ? JSON.stringify(v) : String(v);
+  const s = typeof v === "object" ? JSON.stringify(v) : String(v);
+  // A signature is kept as a picture in its row: the audit log has all of it, this page only says so.
+  return s.length > MAX_SHOWN ? `${s.slice(0, 40)}… (${s.length})` : s;
 }
 
 /** List the fields that differ between the old and new versions of a row. */

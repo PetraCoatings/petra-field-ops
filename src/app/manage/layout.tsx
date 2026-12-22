@@ -18,7 +18,7 @@ export default async function ManageLayout({ children }: LayoutProps<"/manage">)
   const t = await getTranslations();
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="sticky top-0 z-10 bg-brand-800 pt-[env(safe-area-inset-top)] text-white shadow">
+      <header className="print:hidden sticky top-0 z-10 bg-brand-800 pt-[env(safe-area-inset-top)] text-white shadow">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
             <BrandMark size={28} onDark />
@@ -37,7 +37,7 @@ export default async function ManageLayout({ children }: LayoutProps<"/manage">)
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 md:flex-row md:gap-8 md:py-8">
-        <aside className="space-y-4 md:w-56 md:shrink-0">
+        <aside className="print:hidden space-y-4 md:w-56 md:shrink-0">
           <ManageNav items={manageNavFor(profile.role)} />
           <div className="hidden border-t border-neutral-300 pt-4 md:block">
             <SignOutButton />

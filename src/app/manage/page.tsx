@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
+import { Alert } from "@/components/ui/alert";
+import { parseDateOnly } from "@/lib/dates";
+import { homePerDiem, perDiemCounts } from "@/lib/per-diem/load";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,11 +18,15 @@ export default async function ManageDashboard() {
   const t = await getTranslations("manage.dashboard");
   const supabase = await createClient();
   const count = { count: "exact" as const, head: true };
-  const [active, drafts, employees] = await Promise.all([
+  const [active, drafts, employees, perDiem, { reminders }] = await Promise.all([
     supabase.from("projects").select("id", count).in("status", ["scheduled", "in_progress", "on_hold"]),
     supabase.from("projects").select("id", count).eq("status", "draft"),
     supabase.from("employee_directory").select("id", count).eq("is_active", true),
+    perDiemCounts(),
+    homePerDiem(profile),
   ]);
+  const tp = await getTranslations("perDiem");
+  const format = await getFormatter();
   const stats = [
     { label: t("activeProjects"), value: active.count ?? 0, href: "/manage/projects" },
     { label: t("draftProjects"), value: drafts.count ?? 0, href: "/manage/projects?status=draft" },
@@ -28,6 +35,8 @@ export default async function ManageDashboard() {
       value: employees.count ?? 0,
       href: profile.role === "office_admin" ? "/manage/employees" : undefined,
     },
+    { label: t("perDiemWaiting"), value: perDiem.waiting, href: "/manage/per-diem?view=open" },
+    { label: t("perDiemDisputed"), value: perDiem.disputed, href: "/manage/per-diem?view=open" },
   ];
   return (
     <>
@@ -52,6 +61,18 @@ export default async function ManageDashboard() {
           );
         })}
       </div>
+      {reminders.length > 0 && (
+        <div className="mt-4 space-y-2">
+          {reminders.map((r) => (
+            <Alert key={r.tripId} tone="warning">
+              <Link href={`/jobs/${r.projectId}#per-diem`} className="font-bold underline">
+                {r.job}
+              </Link>{" "}
+              {tp("reminder", { date: format.dateTime(parseDateOnly(r.since), { month: "short", day: "numeric" }) })}
+            </Alert>
+          ))}
+        </div>
+      )}
       <p className="mt-6 text-base text-neutral-700">{t("phaseNote")}</p>
     </>
   );

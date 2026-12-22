@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { HomePerDiem } from "@/components/per-diem/home-per-diem";
+import { homePerDiem } from "@/lib/per-diem/load";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ModuleIcon } from "@/components/module-icon";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -11,7 +13,7 @@ import { FIELD_MODULES } from "@/lib/auth/roles";
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const profile = await requireProfile();
   const t = await getTranslations();
-  const { denied } = await searchParams;
+  const [{ denied }, perDiem] = await Promise.all([searchParams, homePerDiem(profile)]);
   return (
     <div className="space-y-6">
       <div>
@@ -19,6 +21,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         <p className="text-base text-neutral-700">{t(`roles.${profile.role}`)}</p>
       </div>
       {denied && <Alert tone="warning">{t("home.accessDenied")}</Alert>}
+      <HomePerDiem initial={perDiem} />
       <nav aria-label={t("common.home")}>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {FIELD_MODULES.map((m) => (
@@ -38,6 +41,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           ))}
         </ul>
       </nav>
+      <p>
+        <Link href="/per-diem" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
+          {t("perDiem.seeAll")}
+        </Link>
+      </p>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-5">
         <LanguageSwitcher />
         <SignOutButton />

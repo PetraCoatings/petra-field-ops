@@ -11,6 +11,8 @@
  *   - The Time Clock and Sync pages, so a crew member can clock in with no
  *     signal (presses are kept by the page in the phone's send queue, see
  *     src/lib/offline/outbox.ts, and sent when signal returns).
+ *   - "My per diem": the person's own days and cash, so they can sign for cash
+ *     with no signal. (Per diem on a job is part of the job screen.)
  *   - The safety data sheet list and the in-app PDF viewer, plus the PDF.js
  *     code the viewer needs. SDS files a crew member saves "on this phone" are
  *     kept by the page in the petra-sds-v1 cache.
@@ -45,6 +47,7 @@ const OFFLINE_ROUTES = [
   "/time-clock",
   "/time-clock/crew",
   "/sync",
+  "/per-diem",
   "/sds",
   "/library/view",
   "/calculators",

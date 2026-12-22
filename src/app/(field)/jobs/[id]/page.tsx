@@ -9,6 +9,7 @@ import { SavedCalculations } from "@/components/calculators/saved-calculations";
 import { DailyReportsCard } from "@/components/reports/daily-reports-card";
 import { SaveForOffline } from "@/components/offline/save-for-offline";
 import { IssuesCard } from "@/components/issues/issues-card";
+import { PerDiemCard } from "@/components/per-diem/per-diem-card";
 import { JobPhotosCard } from "@/components/photos/job-photos-card";
 import { QcCard } from "@/components/qc/qc-card";
 import type { WorkOrderContent } from "@/domain/work-orders/content";
@@ -266,6 +267,14 @@ export default async function JobPage({ params }: PageProps<"/jobs/[id]">) {
             profile.role === "office_admin" ||
             job.crew_lead_id === profile.employeeId
           }
+        />
+      </Suspense>
+
+      <Suspense fallback={<CardSkeleton lines={2} />}>
+        <PerDiemCard
+          job={job}
+          assigned={job.project_assignments}
+          profile={profile}
         />
       </Suspense>
 

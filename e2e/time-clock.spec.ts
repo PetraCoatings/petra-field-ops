@@ -313,7 +313,7 @@ test("no signal: presses are saved on the phone and sent with their original tim
     await page.getByRole("group", { name: "Switch to" }).getByRole("button", { name: "Job" }).click();
     await page.getByRole("button", { name: "Switch to Job" }).click();
     await expect(page.getByText("Saved on this phone, waiting for signal (2)")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole("link", { name: "2 time clock press(es) waiting to send" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "2 item(s) waiting to send" })).toBeVisible();
     // Nothing reached the server yet.
     expect(((await (await api(`/rest/v1/time_events?select=id&employee_id=eq.${emp}&effective_at=gte.${new Date(before).toISOString()}`)).json()) as unknown[]).length).toBe(0);
     await page.waitForTimeout(3000); // signal comes back a little later
@@ -350,9 +350,9 @@ test("no signal: presses are saved on the phone and sent with their original tim
     }, emp);
     await page.goto("/sync");
     await page.getByRole("button", { name: "Send now" }).click();
-    const refused = page.getByRole("list", { name: "Time clock presses on this phone" }).getByRole("listitem").filter({ hasText: "Not accepted" });
+    const refused = page.getByRole("list", { name: "Items on this phone" }).getByRole("listitem").filter({ hasText: "Not accepted" });
     await expect(refused).toContainText("The server didn't accept it: That time is before your last entry.");
-    await expect(page.getByRole("link", { name: "1 time clock press(es) not accepted" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "1 item(s) not accepted" })).toBeVisible();
     await refused.getByRole("button", { name: "Remove from this list" }).click();
     await expect(page.getByText("Not accepted")).toHaveCount(0);
 
@@ -417,7 +417,7 @@ test("plan acceptance: offline clock-in, daily report draft and photo all arrive
     await expect(photos.locator("[data-ready]").first()).toHaveAttribute("data-ready", "true");
     await photos.getByTestId("photo-input").setInputFiles({ name: "IMG_0100.png", mimeType: "image/png", buffer: PNG_2x2 });
     await expect(photos.getByText("1 photo(s) saved on this phone. They'll upload when you have signal.")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByRole("link", { name: "3 time clock press(es) waiting to send" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "3 item(s) waiting to send" })).toBeVisible();
     // Nothing has reached the server.
     expect(((await (await api(`/rest/v1/photos?select=id&project_id=eq.${job.id}`)).json()) as unknown[]).length).toBe(0);
 

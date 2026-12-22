@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bell, ClipboardList } from "lucide-react";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { formatMoney, toCents } from "@/domain/money/money";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { PageHeader } from "@/components/ui/page-header";
 import { markAllNotificationsRead, openNotification } from "@/lib/actions/work-orders";
@@ -14,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type Row = {
   id: string;
-  type: "fwo_published" | "checklist_missing" | "time_off_requested" | "time_off_decided" | "dfr_submitted" | "dfr_correction" | "issue_reported";
+  type: "fwo_published" | "checklist_missing" | "time_off_requested" | "time_off_decided" | "dfr_submitted" | "dfr_correction" | "issue_reported" | "per_diem_disputed";
   data: {
     fwoNumber?: number;
     title?: string;
@@ -33,6 +34,7 @@ type Row = {
     description?: string;
     urgent?: boolean;
     by?: string;
+    amount?: number;
   };
   read_at: string | null;
   created_at: string;
@@ -49,6 +51,7 @@ export default async function NotificationsPage() {
   const rows = (data ?? []) as Row[];
   const t = await getTranslations("notifications");
   const format = await getFormatter();
+  const locale = await getLocale();
   const unread = rows.some((r) => !r.read_at);
   return (
     <>
@@ -83,7 +86,12 @@ export default async function NotificationsPage() {
                 >
                   <ClipboardList aria-hidden className="mt-0.5 size-6 shrink-0 text-brand-700" />
                   <span className="min-w-0 flex-1">
-                    {n.type === "issue_reported" ? (
+                    {n.type === "per_diem_disputed" ? (
+                      <>
+                        <span className="block text-base font-bold text-red-900">{t("perDiemDisputed", { name: n.data.name ?? "", amount: formatMoney(toCents(n.data.amount ?? 0), locale) })}</span>
+                        <span className="block text-base text-neutral-800">{[n.data.projectName, n.data.note].filter(Boolean).join(" · ")}</span>
+                      </>
+                    ) : n.type === "issue_reported" ? (
                       <>
                         <span className={`block text-base font-bold ${n.data.urgent ? "text-red-900" : ""}`}>
                           {n.data.urgent ? t("issueUrgent", { by: n.data.by ?? "" }) : t("issueReported", { by: n.data.by ?? "" })}

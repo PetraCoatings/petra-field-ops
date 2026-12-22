@@ -1,7 +1,7 @@
 /**
- * The phone's "send when there's signal" queue for Time Clock presses
+ * The phone's "send when there's signal" queue for Time Clock presses, daily report saves and per diem
  * (docs/ARCHITECTURE_PLAN.md §8). Each press is kept on this phone with its
- * own id and the time it was tapped, and sent to /api/sync/clock in the order
+ * own id and the time it was tapped, and sent to /api/sync/* in the order
  * it was made. The server ignores a press it already has (same id), so
  * resending is always safe. Nothing is dropped silently: a press the server
  * refuses stays in the list, marked, until the person dismisses it.
@@ -9,6 +9,9 @@
  * States: pending (saved on this phone) → sending → synced (server confirmed)
  *         or failed (the server said no: e.g. "already clocked in").
  */
+import type { PendingOp } from "@/domain/per-diem/per-diem";
+import type { PerDiemRefusal } from "@/domain/per-diem/refusals";
+
 export type ClockPayload = {
   id: string;
   action: "clock_in" | "switch" | "break_start" | "break_end" | "clock_out";
@@ -28,6 +31,11 @@ export type ReportPayload = {
   submit: boolean;
   deviceTs: string;
 };
+/** A per diem change: a trip started or ended, cash handed out, a signature (see domain/per-diem). */
+export type PerDiemPayload = PendingOp & {
+  label: string; // "Acme Warehouse · Ivan · $120", for the Sync page
+  href: string; // where to see it
+};
 type Base = {
   id: string;
   owner: string; // employee id of the person signed in when it was saved
@@ -38,8 +46,8 @@ type Base = {
 };
 export type OutboxItem =
   | (Base & { kind: "clock"; payload: ClockPayload; results?: { employeeId: string; ok: boolean; error?: string }[] })
-  | (Base & { kind: "report"; payload: ReportPayload; results?: undefined; version?: number });
-
+  | (Base & { kind: "report"; payload: ReportPayload; results?: undefined; version?: number })
+  | (Base & { kind: "perDiem"; payload: PerDiemPayload; results?: undefined; detail?: PerDiemRefusal });
 
 /**
  * A refusal that means "it was already done": e.g. the crew lead clocked this
@@ -92,7 +100,7 @@ export function subscribeOutbox(fn: () => void): () => void {
     window.removeEventListener("storage", onStorage);
   };
 }
-function update(id: string, patch: Partial<Base> & { results?: unknown; version?: number }) {
+function update(id: string, patch: Partial<Base> & { results?: unknown; version?: number; detail?: unknown }) {
   write(read().map((i) => (i.id === id ? ({ ...i, ...patch } as OutboxItem) : i)));
 }
 export function addToOutbox(owner: string, payload: ClockPayload): OutboxItem {
@@ -110,6 +118,28 @@ export function queueReport(owner: string, payload: ReportPayload): OutboxItem {
 }
 export function queuedReport(reportId: string): Extract<OutboxItem, { kind: "report" }> | undefined {
   return read().find((i): i is Extract<OutboxItem, { kind: "report" }> => i.kind === "report" && i.payload.reportId === reportId && i.state !== "synced");
+}
+
+/**
+ * Keeps a per diem change on this phone, then sends it. Resolves with what
+ * happened within `waitMs`, like submitPress. Null means the phone couldn't
+ * even keep it (storage full or blocked): it's about cash, so the screen must
+ * say so rather than pretend it was saved.
+ */
+export async function submitPerDiem(owner: string, id: string, payload: PerDiemPayload, waitMs = 4000): Promise<Extract<OutboxItem, { kind: "perDiem" }> | null> {
+  const find = () => read().find((i): i is Extract<OutboxItem, { kind: "perDiem" }> => i.id === id && i.kind === "perDiem") ?? null;
+  if (!find()) write([...read(), { id, kind: "perDiem", owner, payload, state: "pending", createdAt: new Date().toISOString() }]);
+  if (!find()) return null;
+  await sendWithin(owner, id, waitMs);
+  return find();
+}
+
+/** Per diem changes to show on top of what the server said when the screen was made (see pressesSince). */
+export function perDiemSince(items: OutboxItem[], owner: string, asOf: number): PendingOp[] {
+  return items
+    .filter((i): i is Extract<OutboxItem, { kind: "perDiem" }> => i.kind === "perDiem" && i.owner === owner)
+    .filter((i) => i.state === "pending" || i.state === "sending" || (i.state === "synced" && Date.parse(i.syncedAt ?? "") > asOf))
+    .map((i) => ({ op: i.payload.op, deviceTs: i.payload.deviceTs, sent: i.state === "synced" }));
 }
 export function dismissOutboxItem(id: string) {
   write(read().filter((i) => i.id !== id));
@@ -137,11 +167,13 @@ export function syncOutbox(owner: string): Promise<number> {
         .sort((a, b) => a.payload.deviceTs.localeCompare(b.payload.deviceTs));
       for (const item of waiting) {
         update(item.id, { state: "sending" });
-        const url = item.kind === "clock" ? "/api/sync/clock" : "/api/sync/report";
+        const url = { clock: "/api/sync/clock", report: "/api/sync/report", perDiem: "/api/sync/per-diem" }[item.kind];
         const body =
           item.kind === "clock"
             ? { ...item.payload, deviceNow: new Date().toISOString() }
-            : { id: item.payload.reportId, content: item.payload.content, basedOn: item.payload.basedOn, submit: item.payload.submit };
+            : item.kind === "perDiem"
+              ? { ...item.payload.op, deviceTs: item.payload.deviceTs, deviceNow: new Date().toISOString() }
+              : { id: item.payload.reportId, content: item.payload.content, basedOn: item.payload.basedOn, submit: item.payload.submit };
         let res: Response;
         try {
           // Weak signal can leave a request hanging for minutes and hold up the
@@ -156,18 +188,22 @@ export function syncOutbox(owner: string): Promise<number> {
           update(item.id, { state: "pending" });
           return answered; // signed out: wait until they sign in again
         }
-        const answer = (await res.json().catch(() => null)) as { ok: boolean; error?: string; results?: { employeeId: string; ok: boolean; error?: string }[]; version?: number } | null;
+        const answer = (await res.json().catch(() => null)) as { ok: boolean; error?: string; results?: { employeeId: string; ok: boolean; error?: string }[]; version?: number; detail?: PerDiemRefusal } | null;
         if (!res.ok || !answer) {
           update(item.id, { state: "pending" });
           return answered; // server trouble: try again later
         }
         answered++;
         if (!answer.ok) {
-          update(item.id, { state: "failed", error: answer.error ?? "generic" });
+          update(item.id, { state: "failed", error: answer.error ?? "generic", ...(item.kind === "perDiem" ? { detail: answer.detail } : {}) });
           continue;
         }
         if (item.kind === "report") {
           update(item.id, { state: "synced", syncedAt: new Date().toISOString(), version: answer.version });
+          continue;
+        }
+        if (item.kind === "perDiem") {
+          update(item.id, { state: "synced", syncedAt: new Date().toISOString(), error: undefined, detail: undefined });
           continue;
         }
         const mine = answer.results?.find((r) => r.employeeId === owner) ?? answer.results?.[0];
@@ -189,6 +225,16 @@ export function syncOutbox(owner: string): Promise<number> {
   return running;
 }
 
+async function sendWithin(owner: string, id: string, waitMs: number): Promise<void> {
+  // A send already under way may have started before this item was added: run again once it ends.
+  const send = async () => {
+    await syncOutbox(owner);
+    const now = read().find((i) => i.id === id);
+    if (now && now.state === "pending") await syncOutbox(owner);
+  };
+  await Promise.race([send(), new Promise((r) => setTimeout(r, waitMs))]);
+}
+
 /**
  * Records a press: saved on the phone first, then sent. Resolves with what
  * happened within `waitMs` (kept short so nobody waits on a weak signal):
@@ -197,13 +243,7 @@ export function syncOutbox(owner: string): Promise<number> {
  */
 export async function submitPress(owner: string, payload: ClockPayload, waitMs = 3000): Promise<Extract<OutboxItem, { kind: "clock" }>> {
   addToOutbox(owner, payload);
-  // A send already under way may have started before this press was added: run again once it ends.
-  const send = async () => {
-    await syncOutbox(owner);
-    const now = read().find((i) => i.id === payload.id);
-    if (now && now.state === "pending") await syncOutbox(owner);
-  };
-  await Promise.race([send(), new Promise((r) => setTimeout(r, waitMs))]);
+  await sendWithin(owner, payload.id, waitMs);
   return read().find((i) => i.id === payload.id) as Extract<OutboxItem, { kind: "clock" }>;
 }
 

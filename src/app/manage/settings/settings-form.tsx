@@ -66,6 +66,14 @@ export function SettingsForm({ settings }: { settings: AppSettingsRow }) {
         help={t("dewPointMarginHelp")}
         error={err("dew_point_margin_f")}
       />
+      <TextField
+        label={t("perDiemRate")}
+        name="per_diem_daily_rate"
+        inputMode="decimal"
+        defaultValue={Number(settings.per_diem_daily_rate).toFixed(2)}
+        help={t("perDiemRateHelp")}
+        error={err("per_diem_daily_rate")}
+      />
       <SubmitButton pendingLabel={tc("saving")}>{tc("save")}</SubmitButton>
     </form>
   );

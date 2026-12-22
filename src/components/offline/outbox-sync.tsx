@@ -14,8 +14,8 @@ const snapshotFor = (owner: string) => () => {
 };
 
 /**
- * Sends the phone's waiting Time Clock presses, daily report saves and
- * photos whenever signal comes back,
+ * Sends the phone's waiting Time Clock presses, daily report saves, per
+ * diem and photos whenever signal comes back,
  * the app is reopened, or every 30 seconds; shows a badge in the header while
  * anything is waiting or was refused.
  */
