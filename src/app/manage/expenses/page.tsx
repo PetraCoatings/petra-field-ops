@@ -170,7 +170,7 @@ export default async function ExpenseReportPage({ searchParams }: PageProps<"/ma
       ) : (
         <>
           <div className="overflow-x-auto rounded-2xl border border-neutral-200 bg-white print:overflow-visible print:rounded-none print:border-0">
-            <table aria-label={t("title")} className="w-full text-left text-sm print:text-[9px]">
+            <table aria-label={t("title")} className="w-full text-left text-sm print:text-[11px]">
               <thead className="border-b-2 border-neutral-300 bg-neutral-50 text-neutral-700">
                 <tr>
                   <th className={th}>{t("date")}</th>
