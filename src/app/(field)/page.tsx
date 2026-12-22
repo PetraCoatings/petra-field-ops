@@ -46,6 +46,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           {t("perDiem.seeAll")}
         </Link>
       </p>
+      {profile.role !== "installer" && (
+        <p>
+          <Link href="/reimbursements" className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
+            {t("expenses.mine.title")}
+          </Link>
+        </p>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-300 pt-5">
         <LanguageSwitcher />
         <SignOutButton />

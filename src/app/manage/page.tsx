@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { Alert } from "@/components/ui/alert";
 import { parseDateOnly } from "@/lib/dates";
+import { reimbursementsWaiting } from "@/lib/expenses/load";
 import { homePerDiem, perDiemCounts } from "@/lib/per-diem/load";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
@@ -18,12 +19,13 @@ export default async function ManageDashboard() {
   const t = await getTranslations("manage.dashboard");
   const supabase = await createClient();
   const count = { count: "exact" as const, head: true };
-  const [active, drafts, employees, perDiem, { reminders }] = await Promise.all([
+  const [active, drafts, employees, perDiem, { reminders }, waiting] = await Promise.all([
     supabase.from("projects").select("id", count).in("status", ["scheduled", "in_progress", "on_hold"]),
     supabase.from("projects").select("id", count).eq("status", "draft"),
     supabase.from("employee_directory").select("id", count).eq("is_active", true),
     perDiemCounts(),
     homePerDiem(profile),
+    reimbursementsWaiting(),
   ]);
   const tp = await getTranslations("perDiem");
   const format = await getFormatter();
@@ -36,6 +38,7 @@ export default async function ManageDashboard() {
       href: profile.role === "office_admin" ? "/manage/employees" : undefined,
     },
     { label: t("perDiemWaiting"), value: perDiem.waiting, href: "/manage/per-diem?view=open" },
+    { label: t("reimbursementsWaiting"), value: waiting, href: "/manage/reimbursements" },
     { label: t("perDiemDisputed"), value: perDiem.disputed, href: "/manage/per-diem?view=open" },
   ];
   return (

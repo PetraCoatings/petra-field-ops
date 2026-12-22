@@ -7,16 +7,21 @@ import { FailureNote } from "@/components/per-diem/failure-note";
 import { toPerDiemError } from "@/domain/per-diem/refusals";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { dismissOutboxItem, outboxItems, retryOutboxItem, subscribeOutbox, syncOutbox, type OutboxItem } from "@/lib/offline/outbox";
+import { useQueuedReceipts } from "@/components/expenses/use-queued-receipts";
+import { formatMoney } from "@/domain/money/money";
+import { removeQueuedReceipt, retryQueuedReceipt, syncReceipts } from "@/lib/offline/receipt-queue";
 import { queuedPhotos, removeQueuedPhoto, retryQueuedPhoto, syncPhotos, type QueuedPhoto } from "@/lib/offline/photo-queue";
 
 const snap = () => JSON.stringify(outboxItems());
 
-/** Everything this phone is holding: Time Clock presses, daily report saves, per diem and photos, waiting, sent, or refused. */
+/** Everything this phone is holding: Time Clock presses, daily report saves, per diem, receipts and photos, waiting, sent, or refused. */
 export function SyncList({ owner }: { owner: string }) {
   const t = useTranslations("sync");
   const tc = useTranslations("timeClock");
   const tp = useTranslations("perDiem.sync");
+  const te = useTranslations("expenses.errors");
   const locale = useLocale();
+  const receipts = useQueuedReceipts(owner);
   const items = (JSON.parse(useSyncExternalStore(subscribeOutbox, snap, () => "[]")) as OutboxItem[]).sort((a, b) => b.payload.deviceTs.localeCompare(a.payload.deviceTs));
   const [photos, setPhotos] = useState<(QueuedPhoto & { url: string })[]>([]);
   const [busy, start] = useTransition();
@@ -39,11 +44,12 @@ export function SyncList({ owner }: { owner: string }) {
   const when = (s: string) => new Intl.DateTimeFormat(locale, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(s));
   const mine = items.filter((i) => i.owner === owner);
   const others = items.filter((i) => i.owner !== owner && i.state !== "synced");
-  const waiting = mine.filter((i) => i.state === "pending" || i.state === "sending").length + photos.filter((p) => p.state === "pending").length;
+  const waiting = mine.filter((i) => i.state === "pending" || i.state === "sending").length + photos.filter((p) => p.state === "pending").length + receipts.filter((r) => r.state === "pending").length;
   const sendAll = () =>
     start(async () => {
       await syncOutbox(owner);
       await syncPhotos(owner);
+      await syncReceipts(owner);
     });
   const tone = (state: string) => (state === "synced" ? "border-green-700 bg-green-50" : state === "failed" ? "border-red-700 bg-red-50" : "border-neutral-400 bg-neutral-50");
   const icon = (state: string) =>
@@ -59,13 +65,42 @@ export function SyncList({ owner }: { owner: string }) {
           {busy ? t("sending") : t("sendNow")}
         </button>
       )}
-      {mine.length === 0 && photos.length === 0 ? (
+      {mine.length === 0 && photos.length === 0 && receipts.length === 0 ? (
         <p className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white p-4">
           <CircleCheck aria-hidden className="size-6 text-green-700" />
           {t("allSent")}
         </p>
       ) : (
         <ul className="space-y-2" aria-label={t("listLabel")}>
+          {receipts.map((r) => (
+            <li key={r.id} className={`flex gap-3 rounded-xl border-l-4 px-4 py-3 ${tone(r.state)}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- photo still on this phone */}
+              {r.url && <img src={r.url} alt="" className="size-14 shrink-0 rounded object-cover" />}
+              <div className="min-w-0 space-y-1">
+                <p className="flex items-center gap-2 font-semibold">
+                  {icon(r.state)}
+                  {t("receipt")} · {r.vendor} · {formatMoney(r.cents, locale, { cents: true })}
+                </p>
+                <p className="text-sm">
+                  {r.jobName} · {t("savedAt", { when: when(r.deviceTs) })} · {t(`states.${r.state}`)}
+                </p>
+                {r.state === "failed" && <p className="text-sm text-red-900">{te(r.error ?? "generic")}</p>}
+                <Link href={`/jobs/${r.projectId}#expenses`} className="text-sm font-semibold text-brand-700 underline">
+                  {t("openJob")}
+                </Link>
+                {r.state === "failed" && (
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" onClick={() => void retryQueuedReceipt(r.id)} className={buttonClasses("secondary", "md")}>
+                      {t("tryAgain")}
+                    </button>
+                    <button type="button" onClick={() => void removeQueuedReceipt(r.id)} className={buttonClasses("ghost", "md")}>
+                      {t("dismiss")}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
           {photos.map((p) => (
             <li key={p.clientId} className={`flex gap-3 rounded-xl border-l-4 px-4 py-3 ${tone(p.state)}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- photo still on this phone */}

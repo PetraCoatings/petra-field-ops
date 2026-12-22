@@ -125,7 +125,8 @@
       "auditLog": "Audit Log",
       "time": "Time",
       "payroll": "Payroll",
-      "perDiem": "Per Diem"
+      "perDiem": "Per Diem",
+      "reimbursements": "Reimbursements"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -134,7 +135,8 @@
       "draftProjects": "Draft jobs",
       "phaseNote": "More tools (work orders, timesheets, payroll, time off, product libraries) will be added here phase by phase.",
       "perDiemWaiting": "Per diem waiting for signature",
-      "perDiemDisputed": "Per diem disputed"
+      "perDiemDisputed": "Per diem disputed",
+      "reimbursementsWaiting": "Reimbursements waiting for approval"
     }
   },
   "employees": {
@@ -1721,7 +1723,7 @@
   },
   "sync": {
     "title": "Sync",
-    "intro": "Time Clock presses, daily report saves, per diem and photos made with no signal are kept on this phone and sent automatically when signal returns. Each one keeps the time it was made.",
+    "intro": "Time Clock presses, daily report saves, per diem, receipts and photos made with no signal are kept on this phone and sent automatically when signal returns. Each one keeps the time it was made.",
     "sendNow": "Send now",
     "sending": "Sending…",
     "allSent": "Everything from this phone has been sent.",
@@ -1750,7 +1752,9 @@
     "reportSubmitted": "The report was already submitted.",
     "reportRefused": "The server didn't accept it. Open the report to check it.",
     "openPerDiem": "Open per diem",
-    "savedAt": "Saved {when}"
+    "savedAt": "Saved {when}",
+    "receipt": "Receipt",
+    "openJob": "Open the job"
   },
   "twoStep": {
     "title": "Enter your code",
@@ -2016,5 +2020,144 @@
     "count": "{count, plural, one {# handout} other {# handouts}}",
     "badDates": "The From date is after the To date.",
     "daysPaid": "Days paid"
+  },
+  "expenses": {
+    "title": "Job expenses",
+    "add": "Add receipt",
+    "none": "No receipts on this job yet.",
+    "list": "Receipts",
+    "showAll": "Show all {count} receipts",
+    "photos": "Photo of the receipt (required)",
+    "photosHelp": "Get the store, date and total in the picture. Take more than one for a long receipt.",
+    "takePhoto": "Take a photo",
+    "anotherPhoto": "Take another photo",
+    "pickPhoto": "Pick from phone",
+    "removePhoto": "Remove photo {n}",
+    "photoAlt": "Receipt photo {n}",
+    "photoMissing": "Photo not available",
+    "date": "Date on the receipt",
+    "vendor": "Vendor",
+    "vendorHelp": "The store or company, like Love's or Home Depot.",
+    "amount": "Amount",
+    "category": "Category",
+    "chooseCategory": "Choose a category",
+    "categories": {
+      "fuel": "Fuel",
+      "sundries": "Sundries",
+      "lodging": "Lodging",
+      "meals": "Meals",
+      "auto": "Auto",
+      "materials": "Materials",
+      "tools": "Tools",
+      "other": "Other"
+    },
+    "categoryChoices": {
+      "fuel": "Fuel",
+      "sundries": "Sundries (disposable supplies)",
+      "lodging": "Lodging",
+      "meals": "Meals",
+      "auto": "Auto (repairs, maintenance)",
+      "materials": "Materials",
+      "tools": "Tools",
+      "other": "Other"
+    },
+    "description": "What was it?",
+    "descriptionHelp": "For example: fixed flat on trailer, or paper towels and tape.",
+    "paidWith": "Paid with",
+    "paidWithChoices": {
+      "company_card": "Company card",
+      "own_money": "My own money"
+    },
+    "paidWithShort": {
+      "company_card": "Company card",
+      "own_money": "Own money"
+    },
+    "ownMoneyHelp": "The office approves it and pays you back.",
+    "note": "Note (optional)",
+    "save": "Save receipt",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "savedSent": "Receipt saved.",
+    "savedQueued": "Receipt saved on this phone. It will be sent when there's signal.",
+    "unsent": "Saved on this phone. It will be sent when there's signal.",
+    "openSync": "See it on the Sync page",
+    "receipt": "Receipt",
+    "backToJob": "Job",
+    "job": "Job",
+    "enteredBy": "Entered by",
+    "voided": "Voided: {reason}",
+    "voidedBy": "Voided by {name}: {reason}",
+    "categoryChanged": "Category changed from {from} to {to} by {name}, {when}",
+    "reimbursementTitle": "Pay back",
+    "reimbursement": {
+      "waiting": "Waiting for approval",
+      "approved": "Approved",
+      "paid": "Paid back",
+      "declined": "Not approved"
+    },
+    "declinedReason": "Not approved: {reason}",
+    "paidBackLine": "Paid back {date} by {how}",
+    "approve": "Approve",
+    "decline": "Don't approve",
+    "declineReason": "Why not? (required)",
+    "declineReasonHelp": "The person who paid sees this.",
+    "markPaid": "Mark paid back",
+    "how": "How was it paid back?",
+    "howHelp": "For example: check 1042, or added to payroll.",
+    "paidOn": "Date paid back",
+    "undoDecision": "Put back to waiting for approval",
+    "officeTitle": "Office",
+    "edit": "Edit receipt",
+    "saveChanges": "Save changes",
+    "saved": "Saved.",
+    "void": "Void receipt",
+    "voidHelp": "For a receipt that should never have been recorded. It stays on record as voided.",
+    "reason": "Reason (required)",
+    "reasonHelp": "Kept in the audit log.",
+    "mine": {
+      "title": "My reimbursements",
+      "intro": "Receipts you paid with your own money.",
+      "none": "No receipts paid with your own money.",
+      "total": "Still to be paid back: {amount}"
+    },
+    "manage": {
+      "title": "Reimbursements",
+      "intro": "Receipts people paid with their own money. Tap one to see its photo.",
+      "adminOnly": "Only an office admin can approve or mark a receipt paid back.",
+      "waiting": "Waiting for approval",
+      "approved": "Approved, not paid back yet",
+      "closed": "Paid back or not approved",
+      "empty": "None.",
+      "total": "Total: {amount}"
+    },
+    "summary": {
+      "byCategory": "By category",
+      "byPaidWith": "By how it was paid",
+      "total": "Receipts total",
+      "perDiem": "Per diem on this job",
+      "perDiemLine": "{owed} owed, {handed} handed out",
+      "all": "Receipts and per diem",
+      "addOnJob": "Add a receipt on the job screen",
+      "notCounted": "Voided and not approved receipts are listed but not counted."
+    },
+    "errors": {
+      "forbidden": "You can't do that for this job.",
+      "invalid": "Something in this receipt isn't right. Check it and try again.",
+      "generic": "Something went wrong. Try again.",
+      "storage": "This phone couldn't keep the receipt. Free up some space and try again. Don't close this screen.",
+      "bad_photo": "That photo couldn't be read. Take it again.",
+      "no_photo": "Add a photo of the receipt.",
+      "bad_date": "Check the date.",
+      "bad_vendor": "Enter the vendor.",
+      "bad_amount": "Enter the amount, like 84.15.",
+      "bad_category": "Choose a category.",
+      "bad_description": "Say what it was, in a few words.",
+      "missing": "This receipt isn't there any more.",
+      "void": "This receipt was voided.",
+      "reason_required": "Enter a reason.",
+      "how_required": "Enter how it was paid back.",
+      "changed": "Someone else already changed this. Reload the page.",
+      "already_paid": "It was already paid back, so the amount and how it was paid can't change. Put it back to waiting for approval first."
+    }
   }
 }
