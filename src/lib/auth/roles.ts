@@ -28,6 +28,7 @@ export type ManageNavKey =
   | "templates"
   | "library"
   | "perDiem"
+  | "reimbursements"
   | "time"
   | "payroll"
   | "employees"
@@ -46,6 +47,7 @@ const MANAGE_NAV: {
   { key: "templates", href: "/manage/templates", roles: ["project_manager", "office_admin"] },
   { key: "library", href: "/manage/library", roles: ["project_manager", "office_admin"] },
   { key: "perDiem", href: "/manage/per-diem", roles: ["project_manager", "office_admin"] },
+  { key: "reimbursements", href: "/manage/reimbursements", roles: ["project_manager", "office_admin"] },
   { key: "time", href: "/manage/time", roles: ["office_admin"] },
   { key: "payroll", href: "/manage/payroll", roles: ["office_admin"] },
   { key: "employees", href: "/manage/employees", roles: ["office_admin"] },

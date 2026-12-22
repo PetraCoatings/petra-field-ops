@@ -72,8 +72,8 @@ You need: the backup file, the backup passphrase, and a computer with
    Messages about Supabase's own roles or extensions already existing are
    expected. Then compare row counts:
    `psql "$NEW_DB_URL" -At -f scripts/backup/counts.sql | sort | diff - <(grep -v '^auth' petra-backup-DATE/counts.txt)`
-5. **Restore the files.** Create the buckets `fwo-files`, `product-docs` and
-   `job-photos` (private) by running the storage part of the migrations in
+5. **Restore the files.** Create the buckets `fwo-files`, `product-docs`,
+   `job-photos` and `receipts` (private) by running the storage part of the migrations in
    `supabase/migrations` (search for `storage.buckets`), then upload each
    folder under `files/<bucket>/` to the bucket of the same name, keeping
    the paths (Supabase CLI `supabase storage cp -r`, or the dashboard).

@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { DailyReportsCard } from "@/components/reports/daily-reports-card";
 import { IssuesCard } from "@/components/issues/issues-card";
 import { QcCard } from "@/components/qc/qc-card";
+import { JobExpensesSummary } from "@/components/expenses/job-expenses-summary";
 import { JobPerDiemSummary } from "@/components/per-diem/job-per-diem-summary";
 import { serverNow } from "@/lib/time/my-time";
 import { recentReports } from "@/lib/reports/list";
@@ -89,6 +90,7 @@ export default async function EditProjectPage({ params, searchParams }: PageProp
           removeAction={removeContact.bind(null, project.id)}
         />
       </Card>
+      <JobExpensesSummary projectId={project.id} />
       <JobPerDiemSummary projectId={project.id} />
       <IssuesCard projectId={project.id} owner={profile.employeeId} canResolve />
       <QcCard projectId={project.id} canRecord={profile.role === "office_admin"} canSetRequirements me={profile.employeeId} workOrderTests={[]} now={serverNow()} />
