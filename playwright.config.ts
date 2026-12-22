@@ -28,6 +28,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "off",
+    // A tap or page load that never finishes fails on its own line, instead of
+    // running the whole test out of time without saying where it stopped.
+    actionTimeout: 45_000,
+    navigationTimeout: 60_000,
     // Use a pre-installed Chromium when provided (e.g. cloud dev containers).
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
