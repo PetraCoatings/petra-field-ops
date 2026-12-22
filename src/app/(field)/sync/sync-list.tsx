@@ -3,16 +3,19 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { CircleCheck, CloudUpload, RefreshCw, TriangleAlert } from "lucide-react";
+import { FailureNote } from "@/components/per-diem/failure-note";
+import { toPerDiemError } from "@/domain/per-diem/refusals";
 import { buttonClasses } from "@/components/ui/button-styles";
 import { dismissOutboxItem, outboxItems, retryOutboxItem, subscribeOutbox, syncOutbox, type OutboxItem } from "@/lib/offline/outbox";
 import { queuedPhotos, removeQueuedPhoto, retryQueuedPhoto, syncPhotos, type QueuedPhoto } from "@/lib/offline/photo-queue";
 
 const snap = () => JSON.stringify(outboxItems());
 
-/** Everything this phone is holding: Time Clock presses, daily report saves and photos, waiting, sent, or refused. */
+/** Everything this phone is holding: Time Clock presses, daily report saves, per diem and photos, waiting, sent, or refused. */
 export function SyncList({ owner }: { owner: string }) {
   const t = useTranslations("sync");
   const tc = useTranslations("timeClock");
+  const tp = useTranslations("perDiem.sync");
   const locale = useLocale();
   const items = (JSON.parse(useSyncExternalStore(subscribeOutbox, snap, () => "[]")) as OutboxItem[]).sort((a, b) => b.payload.deviceTs.localeCompare(a.payload.deviceTs));
   const [photos, setPhotos] = useState<(QueuedPhoto & { url: string })[]>([]);
@@ -98,6 +101,10 @@ export function SyncList({ owner }: { owner: string }) {
                     {i.payload.category ? ` (${tc(`categories.${i.payload.category}`)})` : ""}
                     {i.payload.employeeIds && i.payload.employeeIds.length > 1 ? ` · ${t("people", { count: i.payload.employeeIds.length })}` : ""}
                   </>
+                ) : i.kind === "perDiem" ? (
+                  <>
+                    {tp(i.payload.op.op)} · {i.payload.label}
+                  </>
                 ) : (
                   <>
                     {i.payload.submit ? t("reportSubmit") : t("reportSave")} · {i.payload.label}
@@ -105,21 +112,22 @@ export function SyncList({ owner }: { owner: string }) {
                 )}
               </p>
               <p className="text-sm">
-                {t("pressedAt", { when: when(i.payload.deviceTs) })} · {t(`states.${i.state}`)}
+                {t(i.kind === "perDiem" ? "savedAt" : "pressedAt", { when: when(i.payload.deviceTs) })} · {t(`states.${i.state}`)}
               </p>
-              {i.state === "failed" && (
+              {i.state === "failed" && i.kind === "perDiem" && <FailureNote plain failure={{ error: toPerDiemError(i.error), detail: i.detail }} />}
+              {i.state === "failed" && i.kind !== "perDiem" && (
                 <p className="text-sm text-red-900">
                   {i.kind === "clock" ? t("refused", { reason: tc(`errors.${(i.error ?? "generic") as "generic"}`) }) : reportError(i.error)}
                 </p>
               )}
-              {i.kind === "report" && (
+              {i.kind !== "clock" && (
                 <Link href={i.payload.href} className="text-sm font-semibold text-brand-700 underline">
-                  {t("openReport")}
+                  {i.kind === "report" ? t("openReport") : t("openPerDiem")}
                 </Link>
               )}
               {i.state === "failed" && (
                 <div className="flex flex-wrap gap-2">
-                  {i.kind === "clock" && (
+                  {i.kind !== "report" && (
                     <button type="button" onClick={() => retryOutboxItem(i.id)} className={buttonClasses("secondary", "md")}>
                       {t("tryAgain")}
                     </button>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isAlreadyDone, predictOpen, pressesSince, type ClockPayload, type OutboxItem } from "./outbox";
+import { isAlreadyDone, predictOpen, pressesSince, type ClockPayload, type OutboxItem, type PerDiemPayload } from "./outbox";
 
 const press = (action: ClockPayload["action"], deviceTs: string, extra: Partial<ClockPayload> = {}): ClockPayload => ({
   id: deviceTs,
@@ -110,5 +110,63 @@ describe("the Time Clock status opened from the copy saved on the phone", () => 
     expect(isAlreadyDone("clock_in", undefined)).toBe(false);
     const already = item(press("f", "clock_in", "2026-11-25T14:00:00Z"), "synced", [{ employeeId: me, ok: false, error: "already_clocked_in" }]);
     expect(pressesSince([already], me, savedAt).map((p) => p.id)).toEqual(["f"]);
+  });
+});
+
+describe("per diem in the queue", () => {
+  const phone = (answer: (body: Record<string, unknown>) => Response | Promise<Response>, setItem?: () => void) => {
+    const store = new Map<string, string>();
+    const calls: { url: string; body: Record<string, unknown> }[] = [];
+    Object.assign(globalThis, {
+      window: {
+        localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: setItem ?? ((k: string, v: string) => store.set(k, v)) },
+        dispatchEvent: () => true,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      },
+      fetch: async (url: string, init: { body: string }) => {
+        const body = JSON.parse(init.body);
+        calls.push({ url, body });
+        return answer(body);
+      },
+    });
+    return calls;
+  };
+  const handout = (deviceTs: string): PerDiemPayload => ({ op: { op: "handout", handoutId: "h1", tripId: "t1", employeeId: "ivan", cents: 12000 }, deviceTs, label: "Acme · Ivan · $120", href: "/jobs/p1" });
+  const sign = (deviceTs: string): PerDiemPayload => ({ op: { op: "sign", signatureId: "s1", handoutId: "h1", cents: 12000, wording: "I received $120", image: "data:image/png;base64,AA==", gps: { status: "denied" } }, deviceTs, label: "Acme · Ivan · $120", href: "/jobs/p1" });
+
+  it("keeps cash and its signature with no signal, then sends them in order", async () => {
+    let signal = false;
+    const calls = phone(() => {
+      if (!signal) throw new Error("no signal");
+      return new Response(JSON.stringify({ ok: true }));
+    });
+    const { submitPerDiem, syncOutbox, outboxItems, perDiemSince } = await import("./outbox");
+    expect((await submitPerDiem("lead", "a", handout("2026-12-08T12:00:00Z")))?.state).toBe("pending");
+    expect((await submitPerDiem("lead", "b", sign("2026-12-08T12:01:00Z")))?.state).toBe("pending");
+    expect(perDiemSince(outboxItems(), "lead", 0).map((p) => p.op.op)).toEqual(["handout", "sign"]);
+    expect(perDiemSince(outboxItems(), "someone-else", 0)).toEqual([]);
+    signal = true;
+    calls.length = 0;
+    expect(await syncOutbox("lead")).toBe(2);
+    expect(calls.map((c) => [c.url, c.body.op])).toEqual([["/api/sync/per-diem", "handout"], ["/api/sync/per-diem", "sign"]]);
+    expect(calls[0].body).toMatchObject({ cents: 12000, deviceTs: "2026-12-08T12:00:00Z" });
+    expect(outboxItems().map((i) => i.state)).toEqual(["synced", "synced"]);
+  });
+
+  it("keeps what the server refused, with whose other trip it is", async () => {
+    const detail = { conflicts: [{ name: "Ivan", job: "Other job", startedBy: "Maria", from: "2026-12-01", to: null }] };
+    phone(() => new Response(JSON.stringify({ ok: false, error: "conflict", detail })));
+    const { submitPerDiem } = await import("./outbox");
+    expect(await submitPerDiem("lead", "c", { op: { op: "start", tripId: "t9", projectId: "p1", start: "2026-12-08", firstDayCounts: false, employeeIds: ["ivan"] }, deviceTs: "2026-12-08T12:00:00Z", label: "Acme", href: "/jobs/p1" })).toMatchObject({ state: "failed", error: "conflict", detail });
+  });
+
+  it("says so when the phone can't even keep it", async () => {
+    const calls = phone(() => new Response(JSON.stringify({ ok: true })), () => {
+      throw new Error("QuotaExceededError");
+    });
+    const { submitPerDiem } = await import("./outbox");
+    expect(await submitPerDiem("lead", "d", handout("2026-12-08T12:00:00Z"))).toBeNull();
+    expect(calls).toEqual([]);
   });
 });
