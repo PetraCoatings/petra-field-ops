@@ -122,7 +122,8 @@
       "auditLog": "Registro de cambios",
       "time": "Tiempo",
       "payroll": "Nómina",
-      "perDiem": "Viáticos"
+      "perDiem": "Viáticos",
+      "reimbursements": "Reembolsos"
     },
     "dashboard": {
       "title": "Panel",
@@ -131,7 +132,8 @@
       "draftProjects": "Trabajos en borrador",
       "phaseNote": "Se irán agregando más herramientas (órdenes de trabajo, hojas de horas, nómina, tiempo libre, fichas de productos) fase por fase.",
       "perDiemWaiting": "Viáticos esperando firma",
-      "perDiemDisputed": "Viáticos en disputa"
+      "perDiemDisputed": "Viáticos en disputa",
+      "reimbursementsWaiting": "Reembolsos esperando aprobación"
     }
   },
   "employees": {
@@ -1718,7 +1720,7 @@
   },
   "sync": {
     "title": "Sincronizar",
-    "intro": "Los registros del reloj, los reportes diarios, los viáticos y las fotos hechos sin señal se guardan en este teléfono y se envían solos cuando vuelve la señal. Cada uno conserva la hora en que se hizo.",
+    "intro": "Los registros del reloj, los reportes diarios, los viáticos, los recibos y las fotos hechos sin señal se guardan en este teléfono y se envían solos cuando vuelve la señal. Cada uno conserva la hora en que se hizo.",
     "sendNow": "Enviar ahora",
     "sending": "Enviando…",
     "allSent": "Todo lo de este teléfono ya se envió.",
@@ -1747,7 +1749,9 @@
     "reportSubmitted": "El reporte ya se había enviado.",
     "reportRefused": "El servidor no lo aceptó. Abra el reporte para revisarlo.",
     "openPerDiem": "Abrir viáticos",
-    "savedAt": "Guardado {when}"
+    "savedAt": "Guardado {when}",
+    "receipt": "Recibo",
+    "openJob": "Abrir el trabajo"
   },
   "twoStep": {
     "title": "Escriba su código",
@@ -2013,5 +2017,144 @@
     "count": "{count, plural, one {# entrega} other {# entregas}}",
     "badDates": "La fecha Desde es posterior a la fecha Hasta.",
     "daysPaid": "Días pagados"
+  },
+  "expenses": {
+    "title": "Gastos del trabajo",
+    "add": "Agregar recibo",
+    "none": "Todavía no hay recibos en este trabajo.",
+    "list": "Recibos",
+    "showAll": "Ver los {count} recibos",
+    "photos": "Foto del recibo (obligatoria)",
+    "photosHelp": "Que se vean la tienda, la fecha y el total. Si el recibo es largo, tome más de una.",
+    "takePhoto": "Tomar una foto",
+    "anotherPhoto": "Tomar otra foto",
+    "pickPhoto": "Elegir del teléfono",
+    "removePhoto": "Quitar foto {n}",
+    "photoAlt": "Foto {n} del recibo",
+    "photoMissing": "Foto no disponible",
+    "date": "Fecha del recibo",
+    "vendor": "Tienda o negocio",
+    "vendorHelp": "Por ejemplo, Love's o Home Depot.",
+    "amount": "Cantidad",
+    "category": "Categoría",
+    "chooseCategory": "Elija una categoría",
+    "categories": {
+      "fuel": "Combustible",
+      "sundries": "Desechables",
+      "lodging": "Hospedaje",
+      "meals": "Comidas",
+      "auto": "Vehículo",
+      "materials": "Materiales",
+      "tools": "Herramientas",
+      "other": "Otro"
+    },
+    "categoryChoices": {
+      "fuel": "Combustible",
+      "sundries": "Desechables (artículos de un solo uso)",
+      "lodging": "Hospedaje",
+      "meals": "Comidas",
+      "auto": "Vehículo (reparaciones, mantenimiento)",
+      "materials": "Materiales",
+      "tools": "Herramientas",
+      "other": "Otro"
+    },
+    "description": "¿Qué fue?",
+    "descriptionHelp": "Por ejemplo: arreglo de llanta del remolque, o toallas de papel y cinta.",
+    "paidWith": "Pagado con",
+    "paidWithChoices": {
+      "company_card": "Tarjeta de la compañía",
+      "own_money": "Mi propio dinero"
+    },
+    "paidWithShort": {
+      "company_card": "Tarjeta de la compañía",
+      "own_money": "Dinero propio"
+    },
+    "ownMoneyHelp": "La oficina lo aprueba y le devuelve el dinero.",
+    "note": "Nota (opcional)",
+    "save": "Guardar recibo",
+    "saving": "Guardando…",
+    "cancel": "Cancelar",
+    "savedSent": "Recibo guardado.",
+    "savedQueued": "Recibo guardado en este teléfono. Se enviará cuando haya señal.",
+    "unsent": "Guardado en este teléfono. Se enviará cuando haya señal.",
+    "openSync": "Verlo en la página de Sincronizar",
+    "receipt": "Recibo",
+    "backToJob": "Trabajo",
+    "job": "Trabajo",
+    "enteredBy": "Registrado por",
+    "voided": "Anulado: {reason}",
+    "voidedBy": "Anulado por {name}: {reason}",
+    "categoryChanged": "{name} cambió la categoría de {from} a {to}, {when}",
+    "reimbursementTitle": "Reembolso",
+    "reimbursement": {
+      "waiting": "Esperando aprobación",
+      "approved": "Aprobado",
+      "paid": "Reembolsado",
+      "declined": "No aprobado"
+    },
+    "declinedReason": "No aprobado: {reason}",
+    "paidBackLine": "Reembolsado el {date}: {how}",
+    "approve": "Aprobar",
+    "decline": "No aprobar",
+    "declineReason": "¿Por qué no? (obligatorio)",
+    "declineReasonHelp": "Lo verá la persona que pagó.",
+    "markPaid": "Marcar como reembolsado",
+    "how": "¿Cómo se reembolsó?",
+    "howHelp": "Por ejemplo: cheque 1042, o agregado a la nómina.",
+    "paidOn": "Fecha del reembolso",
+    "undoDecision": "Regresar a esperando aprobación",
+    "officeTitle": "Oficina",
+    "edit": "Editar recibo",
+    "saveChanges": "Guardar cambios",
+    "saved": "Guardado.",
+    "void": "Anular recibo",
+    "voidHelp": "Para un recibo que nunca debió registrarse. Queda en el registro como anulado.",
+    "reason": "Motivo (obligatorio)",
+    "reasonHelp": "Se guarda en el registro de cambios.",
+    "mine": {
+      "title": "Mis reembolsos",
+      "intro": "Recibos que usted pagó con su propio dinero.",
+      "none": "No hay recibos pagados con su propio dinero.",
+      "total": "Falta reembolsar: {amount}"
+    },
+    "manage": {
+      "title": "Reembolsos",
+      "intro": "Recibos que la gente pagó con su propio dinero. Toque uno para ver la foto.",
+      "adminOnly": "Solo un administrador de oficina puede aprobar o marcar un recibo como reembolsado.",
+      "waiting": "Esperando aprobación",
+      "approved": "Aprobados, todavía sin reembolsar",
+      "closed": "Reembolsados o no aprobados",
+      "empty": "Ninguno.",
+      "total": "Total: {amount}"
+    },
+    "summary": {
+      "byCategory": "Por categoría",
+      "byPaidWith": "Por forma de pago",
+      "total": "Total de recibos",
+      "perDiem": "Viáticos de este trabajo",
+      "perDiemLine": "{owed} les toca, {handed} entregado",
+      "all": "Recibos y viáticos",
+      "addOnJob": "Agregar un recibo en la pantalla del trabajo",
+      "notCounted": "Los recibos anulados y los no aprobados aparecen en la lista, pero no se suman."
+    },
+    "errors": {
+      "forbidden": "No puede hacer eso en este trabajo.",
+      "invalid": "Algo en este recibo no está bien. Revíselo e intente de nuevo.",
+      "generic": "Algo salió mal. Intente de nuevo.",
+      "storage": "Este teléfono no pudo guardar el recibo. Libere espacio e intente de nuevo. No cierre esta pantalla.",
+      "bad_photo": "No se pudo leer esa foto. Tómela de nuevo.",
+      "no_photo": "Agregue una foto del recibo.",
+      "bad_date": "Revise la fecha.",
+      "bad_vendor": "Escriba la tienda o el negocio.",
+      "bad_amount": "Escriba la cantidad, por ejemplo 84.15.",
+      "bad_category": "Elija una categoría.",
+      "bad_description": "Diga qué fue, en pocas palabras.",
+      "missing": "Este recibo ya no está.",
+      "void": "Este recibo fue anulado.",
+      "reason_required": "Escriba un motivo.",
+      "how_required": "Escriba cómo se reembolsó.",
+      "changed": "Otra persona ya cambió esto. Vuelva a cargar la página.",
+      "already_paid": "Ya se reembolsó, así que no se puede cambiar la cantidad ni la forma de pago. Primero regréselo a esperando aprobación."
+    }
   }
 }

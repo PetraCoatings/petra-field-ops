@@ -22,7 +22,7 @@ type AuditRow = {
   actor_employee_id: string | null;
 };
 
-const TABLES = ["public.employees", "public.projects", "public.project_assignments", "public.app_settings", "public.per_diem_trips", "public.per_diem_members", "public.per_diem_skipped_days", "public.per_diem_handouts", "public.per_diem_signatures"];
+const TABLES = ["public.employees", "public.projects", "public.project_assignments", "public.app_settings", "public.per_diem_trips", "public.per_diem_members", "public.per_diem_skipped_days", "public.per_diem_handouts", "public.per_diem_signatures", "public.expenses", "public.expense_photos", "public.expense_category_changes"];
 
 export default async function AuditPage({ searchParams }: PageProps<"/manage/audit">) {
   await requireRole("office_admin");

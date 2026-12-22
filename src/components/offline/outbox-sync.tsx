@@ -5,17 +5,19 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CloudUpload, TriangleAlert } from "lucide-react";
 import { outboxItems, subscribeOutbox, syncOutbox } from "@/lib/offline/outbox";
+import { receiptCounts, syncReceipts } from "@/lib/offline/receipt-queue";
 import { photoCounts, syncPhotos } from "@/lib/offline/photo-queue";
 
 const snapshotFor = (owner: string) => () => {
   const items = outboxItems().filter((i) => i.owner === owner);
   const photos = photoCounts(owner);
-  return `${items.filter((i) => i.state === "pending" || i.state === "sending").length + photos.pending}|${items.filter((i) => i.state === "failed").length + photos.failed}`;
+  const receipts = receiptCounts(owner);
+  return `${items.filter((i) => i.state === "pending" || i.state === "sending").length + photos.pending + receipts.pending}|${items.filter((i) => i.state === "failed").length + photos.failed + receipts.failed}`;
 };
 
 /**
  * Sends the phone's waiting Time Clock presses, daily report saves, per
- * diem and photos whenever signal comes back,
+ * diem, receipts and photos whenever signal comes back,
  * the app is reopened, or every 30 seconds; shows a badge in the header while
  * anything is waiting or was refused.
  */
@@ -28,8 +30,8 @@ export function OutboxSync({ owner }: { owner: string }) {
   useEffect(() => {
     const run = () => {
       if (navigator.onLine === false) return;
-      void Promise.all([syncOutbox(owner), syncPhotos(owner)]).then(([a, b]) => {
-        if (a + b > 0) router.refresh(); // only when something was actually sent
+      void Promise.all([syncOutbox(owner), syncPhotos(owner), syncReceipts(owner)]).then(([a, b, c]) => {
+        if (a + b + c > 0) router.refresh(); // only when something was actually sent
       });
     };
     run();
