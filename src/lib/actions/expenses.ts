@@ -28,6 +28,11 @@ export async function setExpenseCategory(id: string, category: string): Promise<
   return office("set_expense_category", { p_id: id, p_category: category });
 }
 
+/** Ticked once it has been entered in QuickBooks. */
+export async function setExpenseReconciled(id: string, reconciled: boolean): Promise<ExpenseOutcome> {
+  return office("set_expense_reconciled", { p_id: id, p_reconciled: reconciled });
+}
+
 export async function voidExpense(id: string, reason: string): Promise<ExpenseOutcome> {
   return office("void_expense", { p_id: id, p_reason: reason });
 }

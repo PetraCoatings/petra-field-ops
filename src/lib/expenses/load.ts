@@ -10,7 +10,7 @@ export type ExpenseWithPhotos = Expense & { photos: ExpensePhoto[] };
 export type CategoryChange = { from: Category; to: Category; by: string | null; at: string };
 
 const SELECT = `id, project_id, spent_on, vendor, amount, category, description, paid_with, note, entered_by, status, void_reason, voided_by,
-  reimbursement, decided_by, decline_reason, paid_back_how, paid_back_on, paid_back_by, expense_photos(id, position, storage_path, thumb_path)`;
+  reimbursement, decided_by, decline_reason, paid_back_how, paid_back_on, paid_back_by, reconciled_by, reconciled_at, expense_photos(id, position, storage_path, thumb_path)`;
 
 type Row = {
   id: string;
@@ -32,6 +32,8 @@ type Row = {
   paid_back_how: string | null;
   paid_back_on: string | null;
   paid_back_by: string | null;
+  reconciled_by: string | null;
+  reconciled_at: string | null;
   expense_photos: { id: string; position: number; storage_path: string; thumb_path: string }[];
 };
 
@@ -55,16 +57,20 @@ const toExpense = (r: Row): ExpenseWithPhotos => ({
   paidBackHow: r.paid_back_how,
   paidBackOn: r.paid_back_on,
   paidBackBy: r.paid_back_by,
+  reconciledBy: r.reconciled_by,
+  reconciledAt: r.reconciled_at,
   photos: [...r.expense_photos].sort((a, b) => a.position - b.position).map((p) => ({ id: p.id, storagePath: p.storage_path, thumbPath: p.thumb_path })),
 });
 
-export type ExpenseFilter = { projectId?: string; ownMoneyOf?: string; ownMoney?: boolean };
+export type ExpenseFilter = { projectId?: string; ownMoneyOf?: string; ownMoney?: boolean; from?: string; to?: string };
 
 /** Receipts this person may see (Row Level Security decides), newest first. */
 export async function loadExpenses(filter: ExpenseFilter = {}): Promise<ExpenseWithPhotos[]> {
   const supabase = await createClient();
   const rows = await fetchAll<Row>((from, to) => {
     let q = supabase.from("expenses").select(SELECT).order("spent_on", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to);
+    if (filter.from) q = q.gte("spent_on", filter.from);
+    if (filter.to) q = q.lte("spent_on", filter.to);
     if (filter.projectId) q = q.eq("project_id", filter.projectId);
     if (filter.ownMoneyOf) q = q.eq("entered_by", filter.ownMoneyOf);
     if (filter.ownMoneyOf || filter.ownMoney) q = q.eq("paid_with", "own_money");

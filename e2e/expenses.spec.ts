@@ -177,3 +177,74 @@ test("no signal: a receipt and its photo are kept on the phone and sent later", 
     await deleteTestProject(job.id);
   }
 });
+
+test("expense report: accounts, category fixes, Reconciled, filters and the download", async ({ browser }) => {
+  test.setTimeout(150_000);
+  const [lead, pm, admin] = [user("crew_lead"), user("project_manager"), user("office_admin")];
+  const job = await createTestProject([]);
+  await updateTestProject(job.id, { job_number: "E2E-26-114" });
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Chicago" }).format(new Date());
+  const row = { project_id: job.id, spent_on: today, entered_by: await employeeId(lead), device_ts: new Date().toISOString(), note: null, reimbursement: null as string | null };
+  const add = await api("/rest/v1/expenses", {
+    method: "POST",
+    body: JSON.stringify([
+      { ...row, id: crypto.randomUUID(), vendor: "Love's", amount: "84.15", category: "fuel", description: "diesel for the truck", paid_with: "company_card" },
+      { ...row, id: crypto.randomUUID(), vendor: "Harbor Freight", amount: "38.50", category: "sundries", description: "socket set", paid_with: "company_card" },
+      { ...row, id: crypto.randomUUID(), vendor: "Pilot", amount: "61.00", category: "fuel", description: "diesel", paid_with: "own_money", reimbursement: "waiting" },
+    ]),
+  });
+  expect(add.ok, await add.text()).toBe(true);
+  const settings = (await (await api("/rest/v1/app_settings?select=expense_accounts")).json()) as { expense_accounts: unknown }[];
+  const o = await signIn(browser, admin);
+  const p = await signIn(browser, pm);
+  try {
+    // ---- QuickBooks account names, in Settings
+    const page = o.page;
+    await page.goto("/manage/settings");
+    await page.getByLabel("Fuel", { exact: true }).fill("Job Expenses: Fuel");
+    await page.getByLabel("Tools", { exact: true }).fill("Job Expenses: Tools");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Saved.", { exact: true })).toBeVisible({ timeout: 15_000 });
+
+    // ---- The job's receipts
+    await page.goto(`/manage/expenses?project=${job.id}`);
+    const table = page.getByRole("table", { name: "Expense report" });
+    const line = (vendor: string) => table.getByRole("row").filter({ hasText: vendor });
+    await expect(line("Love's")).toContainText("Job Expenses: Fuel");
+    await expect(line("Love's")).toContainText("#E2E-26-114");
+    await expect(page.getByRole("table", { name: "By job" })).toContainText("$183.65");
+    await expect(page.getByRole("table", { name: "By category" })).toContainText("Fuel · Job Expenses: Fuel2 receipts$145.15");
+
+    // ---- Category changed right in the report; the account follows
+    await line("Harbor Freight").getByRole("combobox").selectOption({ label: "Tools" });
+    await expect(line("Harbor Freight")).toContainText("Job Expenses: Tools", { timeout: 15_000 });
+
+    // ---- Reconciled, with who; then only what's left
+    await line("Love's").getByRole("checkbox").click();
+    await expect(line("Love's")).toContainText(/E2E office_admin Test, /, { timeout: 15_000 });
+    await expect(line("Love's").getByRole("checkbox")).toBeChecked();
+    await page.getByLabel("Status").selectOption({ label: "Not reconciled yet" });
+    await page.getByRole("button", { name: "Show" }).click();
+    await expect(line("Love's")).toHaveCount(0);
+    await expect(line("Pilot")).toBeVisible();
+
+    // ---- The download: the owner's column order
+    const csv = await (await o.c.request.get(`/manage/expenses/export?project=${job.id}`)).text();
+    const lines = csv.replace(/^\uFEFF/, "").trim().split("\r\n");
+    expect(lines[0]).toContain("Date,Job,Job number,Vendor,Amount,Category,QuickBooks account,What was it?,Paid with,Entered by,Note,Receipt photo link");
+    expect(lines).toHaveLength(4);
+    expect(lines.find((l) => l.includes("Harbor Freight"))).toMatch(new RegExp(`^${today},${job.name},E2E-26-114,Harbor Freight,38.50,Tools,Job Expenses: Tools,socket set,Company card,E2E crew_lead Test,,http.*/receipts/`));
+
+    // ---- A project manager reads it, but changes nothing
+    await p.page.goto(`/manage/expenses?project=${job.id}`);
+    const theirs = p.page.getByRole("table", { name: "Expense report" });
+    await expect(theirs.getByRole("row").filter({ hasText: "Pilot" })).toBeVisible();
+    await expect(theirs.getByRole("checkbox")).toHaveCount(0);
+    await expect(theirs.getByRole("combobox")).toHaveCount(0);
+  } finally {
+    await o.c.close();
+    await p.c.close();
+    await api("/rest/v1/app_settings?id=eq.true", { method: "PATCH", body: JSON.stringify(settings[0]) });
+    await deleteTestProject(job.id);
+  }
+});
