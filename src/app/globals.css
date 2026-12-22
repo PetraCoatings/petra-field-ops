@@ -38,3 +38,12 @@ body {
   outline: 3px solid var(--color-accent-500);
   outline-offset: 2px;
 }
+
+/* Wide tables (the expense report) print sideways. */
+@page wide {
+  size: landscape;
+  margin: 1cm;
+}
+.print-wide {
+  page: wide;
+}

@@ -126,7 +126,8 @@
       "time": "Tiempo",
       "payroll": "Nómina",
       "perDiem": "Viáticos",
-      "reimbursements": "Reembolsos"
+      "reimbursements": "Reembolsos",
+      "expenses": "Gastos"
     },
     "dashboard": {
       "title": "Panel",
@@ -257,7 +258,9 @@
       "7": "domingo"
     },
     "perDiemRate": "Viáticos por día ($)",
-    "perDiemRateHelp": "Se usa en viajes nuevos. Los viajes ya iniciados conservan la cantidad con la que empezaron."
+    "perDiemRateHelp": "Se usa en viajes nuevos. Los viajes ya iniciados conservan la cantidad con la que empezaron.",
+    "accounts": "Cuentas de QuickBooks",
+    "accountsHelp": "El nombre de la cuenta para cada categoría de gasto, tal como está en QuickBooks. Por ejemplo, Combustible: Job Expenses: Fuel."
   },
   "audit": {
     "title": "Registro de cambios",
@@ -2159,5 +2162,64 @@
       "changed": "Otra persona ya cambió esto. Vuelva a cargar la página.",
       "already_paid": "Ya se reembolsó, así que no se puede cambiar la cantidad ni la forma de pago. Primero regréselo a esperando aprobación."
     }
+  },
+  "expenseReport": {
+    "title": "Reporte de gastos",
+    "help": "Recibos de gastos de los trabajos, listos para pasar a QuickBooks.",
+    "from": "Desde",
+    "to": "Hasta",
+    "job": "Trabajo",
+    "jobNumber": "Número de trabajo",
+    "category": "Categoría",
+    "paidWith": "Pagado con",
+    "status": "Estado",
+    "all": "Todos",
+    "show": "Mostrar",
+    "csv": "Descargar CSV",
+    "print": "Imprimir",
+    "statuses": {
+      "counted": "Todos los que cuentan",
+      "open": "Sin conciliar",
+      "waiting": "Esperando aprobación",
+      "approved": "Aprobados, sin reembolsar",
+      "paid": "Reembolsados",
+      "declined": "No aprobados",
+      "void": "Anulados"
+    },
+    "date": "Fecha",
+    "vendor": "Tienda o negocio",
+    "amount": "Cantidad",
+    "account": "Cuenta de QuickBooks",
+    "what": "¿Qué fue?",
+    "enteredBy": "Registrado por",
+    "note": "Nota",
+    "photo": "Foto",
+    "photoLink": "Enlace a la foto del recibo",
+    "seePhoto": "Ver recibo",
+    "reconciled": "Conciliado",
+    "reconciledBy": "Conciliado por",
+    "reconciledOn": "Conciliado el",
+    "reconciledLine": "{name}, {when}",
+    "reconcileLabel": "Conciliado: {vendor}, {amount}",
+    "categoryLabel": "Categoría: {vendor}, {amount}",
+    "noAccount": "Sin definir",
+    "setAccounts": "Algunas categorías todavía no tienen cuenta de QuickBooks. Póngalas en Configuración.",
+    "setAccountsLink": "Abrir Configuración",
+    "cardTotal": "Tarjeta de la compañía, {from} a {to}",
+    "cardTotalHelp": "Todos los trabajos y categorías de estas fechas, para comparar con el estado de cuenta.",
+    "shownTotal": "Recibos en la lista",
+    "shownCount": "{count, plural, one {# recibo} other {# recibos}}",
+    "openCount": "Sin conciliar",
+    "byJob": "Por trabajo",
+    "byCategory": "Por categoría",
+    "total": "Total",
+    "empty": "Ningún recibo coincide con estos filtros.",
+    "notCounted": "Estos recibos no se suman en los totales del trabajo.",
+    "untick": "Si cambia la categoría, la cantidad, la fecha, la tienda o el trabajo de un recibo, se quita la marca de Conciliado para que lo corrija en QuickBooks.",
+    "badDates": "La primera fecha es posterior a la última.",
+    "printed": "Impreso {when}",
+    "range": "{from} a {to}",
+    "yes": "Sí",
+    "no": "No"
   }
 }

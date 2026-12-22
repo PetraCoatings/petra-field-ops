@@ -247,3 +247,42 @@ describe("own-money receipts", () => {
     });
   });
 });
+
+describe("the QuickBooks report", () => {
+  it("only an office admin ticks a receipt off; a change that matters to QuickBooks unticks it", async () => {
+    await story(async ({ as, q, call, day }) => {
+      const d = await day(-1);
+      const id = randomUUID();
+      await as(U.lead);
+      await call("add_expense", receipt(id, d));
+      for (const u of [U.lead, U.pm]) {
+        await as(u);
+        await expect(call("set_expense_reconciled", { p_id: id, p_reconciled: true })).rejects.toThrow(/Only the office/);
+      }
+      await as(U.admin);
+      const ticked = async () => (await q("select reconciled_by, reconciled_at is not null as done from public.expenses where id = $1", [id]))[0];
+      expect(await call("set_expense_reconciled", { p_id: id, p_reconciled: true })).toEqual({ ok: true });
+      expect(await call("set_expense_reconciled", { p_id: id, p_reconciled: true })).toEqual({ ok: true, replayed: true });
+      expect(await ticked()).toEqual({ reconciled_by: E.admin, done: true });
+      await call("update_expense", edit(id, d, { p_note: "asked Carlos about it" })); // nothing QuickBooks needs
+      expect((await ticked()).done).toBe(true);
+      await call("set_expense_category", { p_id: id, p_category: "auto" });
+      expect(await ticked()).toEqual({ reconciled_by: null, done: false });
+      await call("set_expense_reconciled", { p_id: id, p_reconciled: true });
+      expect(await call("set_expense_reconciled", { p_id: id, p_reconciled: false })).toEqual({ ok: true });
+      expect((await ticked()).done).toBe(false);
+      await call("void_expense", { p_id: id, p_reason: "entered twice" });
+      expect(await call("set_expense_reconciled", { p_id: id, p_reconciled: true })).toEqual({ ok: false, error: "void" });
+    });
+  });
+
+  it("only an office admin sets the QuickBooks accounts", async () => {
+    await story(async ({ as, q }) => {
+      await as(U.pm);
+      expect(await q("update public.app_settings set expense_accounts = '{\"fuel\": \"x\"}' returning id")).toEqual([]);
+      await as(U.admin);
+      expect(await q("update public.app_settings set expense_accounts = '{\"fuel\": \"Job Expenses: Fuel\"}' returning expense_accounts")).toEqual([{ expense_accounts: { fuel: "Job Expenses: Fuel" } }]);
+      await expect(q("update public.app_settings set expense_accounts = '[]'")).rejects.toThrow(/check constraint/);
+    });
+  });
+});

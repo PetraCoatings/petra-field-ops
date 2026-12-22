@@ -69,6 +69,8 @@ export type AppSettingsRow = {
   gps_on_category_switch: boolean;
   dew_point_margin_f: string;
   per_diem_daily_rate: string | number;
+  /** Expense category → QuickBooks account name. */
+  expense_accounts: Partial<Record<string, string>>;
 };
 
 export const PROJECT_STATUSES: ProjectStatus[] = [

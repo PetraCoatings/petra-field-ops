@@ -126,7 +126,8 @@
       "time": "Time",
       "payroll": "Payroll",
       "perDiem": "Per Diem",
-      "reimbursements": "Reimbursements"
+      "reimbursements": "Reimbursements",
+      "expenses": "Expenses"
     },
     "dashboard": {
       "title": "Dashboard",
@@ -257,7 +258,9 @@
       "7": "Sunday"
     },
     "perDiemRate": "Per diem per day ($)",
-    "perDiemRateHelp": "Used for new trips. Trips already started keep the rate they started with."
+    "perDiemRateHelp": "Used for new trips. Trips already started keep the rate they started with.",
+    "accounts": "QuickBooks accounts",
+    "accountsHelp": "The account name each expense category goes to, exactly as in QuickBooks. For example, Fuel: Job Expenses: Fuel."
   },
   "audit": {
     "title": "Audit Log",
@@ -2159,5 +2162,64 @@
       "changed": "Someone else already changed this. Reload the page.",
       "already_paid": "It was already paid back, so the amount and how it was paid can't change. Put it back to waiting for approval first."
     }
+  },
+  "expenseReport": {
+    "title": "Expense report",
+    "help": "Job expense receipts, ready to enter in QuickBooks.",
+    "from": "From",
+    "to": "To",
+    "job": "Job",
+    "jobNumber": "Job number",
+    "category": "Category",
+    "paidWith": "Paid with",
+    "status": "Status",
+    "all": "All",
+    "show": "Show",
+    "csv": "Download CSV",
+    "print": "Print",
+    "statuses": {
+      "counted": "All that count",
+      "open": "Not reconciled yet",
+      "waiting": "Waiting for approval",
+      "approved": "Approved, not paid back yet",
+      "paid": "Paid back",
+      "declined": "Not approved",
+      "void": "Voided"
+    },
+    "date": "Date",
+    "vendor": "Vendor",
+    "amount": "Amount",
+    "account": "QuickBooks account",
+    "what": "What was it?",
+    "enteredBy": "Entered by",
+    "note": "Note",
+    "photo": "Photo",
+    "photoLink": "Receipt photo link",
+    "seePhoto": "See receipt",
+    "reconciled": "Reconciled",
+    "reconciledBy": "Reconciled by",
+    "reconciledOn": "Reconciled on",
+    "reconciledLine": "{name}, {when}",
+    "reconcileLabel": "Reconciled: {vendor}, {amount}",
+    "categoryLabel": "Category: {vendor}, {amount}",
+    "noAccount": "Not set",
+    "setAccounts": "Some categories have no QuickBooks account yet. Set them in Settings.",
+    "setAccountsLink": "Open Settings",
+    "cardTotal": "Company card, {from} to {to}",
+    "cardTotalHelp": "Every job and category in these dates, to match the card statement.",
+    "shownTotal": "Receipts listed below",
+    "shownCount": "{count, plural, one {# receipt} other {# receipts}}",
+    "openCount": "Not reconciled yet",
+    "byJob": "By job",
+    "byCategory": "By category",
+    "total": "Total",
+    "empty": "No receipts match these filters.",
+    "notCounted": "These receipts don't count in job totals.",
+    "untick": "Changing a receipt's category, amount, date, vendor or job unticks Reconciled, so you know to fix it in QuickBooks.",
+    "badDates": "The first date is after the last date.",
+    "printed": "Printed {when}",
+    "range": "{from} to {to}",
+    "yes": "Yes",
+    "no": "No"
   }
 }
