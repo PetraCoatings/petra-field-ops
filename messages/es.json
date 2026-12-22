@@ -8,6 +8,7 @@
     "back": "Atrás",
     "home": "Inicio",
     "signOut": "Cerrar sesión",
+    "signOutFailed": "No se pudo cerrar sesión. Revise la señal e inténtelo de nuevo.",
     "edit": "Editar",
     "add": "Agregar",
     "remove": "Quitar",

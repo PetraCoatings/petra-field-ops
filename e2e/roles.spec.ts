@@ -77,8 +77,15 @@ for (const role of Object.keys(ROLE_LABEL) as TestRole[]) {
     const other = role === "installer" ? await browser.newContext({ baseURL: test.info().project.use.baseURL }) : null;
     if (other) await signIn(await other.newPage(), u);
     await page.goto("/");
+    // With no signal it says so, instead of looking signed out.
+    await page.context().setOffline(true);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText("Couldn't sign out. Check your signal and try again.")).toBeVisible();
+    await page.context().setOffline(false);
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
+    // The home screen's saved copy (it opens from it) is gone by now.
+    expect(await page.evaluate(async () => Boolean(await caches.match("/")))).toBe(false);
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);
     if (other) {

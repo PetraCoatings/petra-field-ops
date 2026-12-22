@@ -253,9 +253,11 @@ async function saveForOffline(path) {
   const url = new URL(path, self.location.origin);
   if (url.origin !== self.location.origin || !isOfflineRoute(url)) return { saved: false };
   try {
+    // Opened first: if the person signs out meanwhile, this copy goes with the rest.
+    const cache = await caches.open(CACHE);
     const res = await fetch(url.pathname, { credentials: "same-origin", cache: "no-store" });
     if (!isCacheablePage(res)) return { saved: false };
-    await (await caches.open(CACHE)).put(normalize(url.pathname), res);
+    await cache.put(normalize(url.pathname), res);
     return { saved: true };
   } catch {
     return { saved: false };

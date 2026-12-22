@@ -78,11 +78,3 @@ export async function setPassword(_prev: FormState, formData: FormData): Promise
   }
   redirect("/");
 }
-
-export async function signOut() {
-  const supabase = await createClient();
-  // This device only. (Supabase's default signs the person out on EVERY device,
-  // so signing out of the office computer would also sign out their phone.)
-  await supabase.auth.signOut({ scope: "local" });
-  redirect("/login");
-}

@@ -8,6 +8,7 @@
     "back": "Back",
     "home": "Home",
     "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign out. Check your signal and try again.",
     "edit": "Edit",
     "add": "Add",
     "remove": "Remove",
