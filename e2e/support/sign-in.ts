@@ -45,5 +45,11 @@ async function passwordOnly(page: Page, u: Pick<RoleUser, "email" | "password">)
   await page.getByLabel("Password", { exact: true }).fill(u.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Signing in can take a few seconds when many tests run at once.
-  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 20_000 });
+  const error = page.locator('form [role="alert"]');
+  const outcome = await Promise.race([
+    page.waitForURL((url) => url.pathname !== "/login", { timeout: 20_000 }).then(() => "ok", () => "no answer after 20 seconds"),
+    error.first().waitFor({ timeout: 25_000 }).then(async () => (await error.first().textContent())?.trim() || "an error with no message", () => "no answer"),
+  ]);
+  // Say why, so a failure points at its cause (too many sign-ins, no connection…).
+  if (outcome !== "ok") throw new Error(`could not sign in: ${outcome}`);
 }

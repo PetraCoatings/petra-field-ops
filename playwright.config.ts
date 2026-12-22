@@ -24,7 +24,8 @@ export default defineConfig({
   globalSetup: "./e2e/support/global-setup.ts",
   globalTeardown: "./e2e/support/global-teardown.ts",
   fullyParallel: true,
-  reporter: process.env.CI ? "github" : "list",
+  // In GitHub Actions: also how long each test took, to tell a slow run from a broken test.
+  reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "off",

@@ -23,7 +23,13 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: email!, password });
-  if (error) return { status: "error", message: "auth.invalidCredentials" };
+  if (error) {
+    // Only a refused password is "don't match": otherwise people keep retyping a
+    // correct password when the problem is too many tries or no connection.
+    if (error.status === 429) return { status: "error", message: "auth.tooManySignIns" };
+    if (!error.status || error.status >= 500) return { status: "error", message: "auth.signInUnavailable" };
+    return { status: "error", message: "auth.invalidCredentials" };
+  }
 
   // A valid password is not enough: the person must be an ACTIVE employee.
   const { data: profile } = await supabase
