@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Browser tests. Without E2E_SUPABASE_* variables the app points at an
  * unreachable placeholder and only the signed-out tests run. With them set to
- * a DEV Supabase project, e2e/roles.spec.ts also signs in as every role using
+ * a temporary Supabase (scripts/start-test-supabase.sh), e2e/roles.spec.ts also signs in as every role using
  * temporary logins that are created before and deleted after the run.
  */
 const PORT = 3100;
@@ -18,8 +18,8 @@ const env = {
 
 export default defineConfig({
   testDir: "e2e",
-  // In GitHub Actions the tests use the free test project, which is slower to
-  // answer than the live one: give each check a little longer there.
+  // GitHub's machines run the database, the app and the browsers together: give
+  // each check a little longer there.
   expect: { timeout: process.env.CI ? 10_000 : 5_000 },
   globalSetup: "./e2e/support/global-setup.ts",
   globalTeardown: "./e2e/support/global-teardown.ts",

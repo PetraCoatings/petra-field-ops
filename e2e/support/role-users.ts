@@ -2,7 +2,7 @@
  * Temporary sign-in accounts (one per role) for the signed-in browser tests.
  *
  * Runs only when E2E_SUPABASE_URL, E2E_SUPABASE_KEY and E2E_SUPABASE_SECRET_KEY
- * point at a DEV Supabase project. Accounts use @example.test addresses, are
+ * point at a temporary Supabase. Accounts use @example.test addresses, are
  * created already confirmed (no email is sent) and are deleted afterwards.
  * Audit-log rows about them remain, because the audit log is append-only.
  */
