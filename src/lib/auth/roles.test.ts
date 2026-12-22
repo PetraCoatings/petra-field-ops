@@ -24,7 +24,7 @@ describe("management access", () => {
   });
 
   it("gives project managers projects but not employees, settings or audit", () => {
-    expect(manageNavFor("project_manager").map((i) => i.key)).toEqual(["dashboard", "projects", "templates", "library", "perDiem", "reimbursements"]);
+    expect(manageNavFor("project_manager").map((i) => i.key)).toEqual(["dashboard", "projects", "templates", "library", "perDiem", "expenses", "reimbursements"]);
     expect(canOpenManagePath("project_manager", "/manage/projects/abc")).toBe(true);
     expect(canOpenManagePath("project_manager", "/manage/templates/abc")).toBe(true);
     expect(canOpenManagePath("project_manager", "/manage/employees")).toBe(false);
@@ -40,6 +40,7 @@ describe("management access", () => {
       "templates",
       "library",
       "perDiem",
+      "expenses",
       "reimbursements",
       "time",
       "payroll",

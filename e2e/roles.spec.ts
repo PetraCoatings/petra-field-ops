@@ -22,6 +22,7 @@ const MANAGE_PAGES: { path: string; heading: string; roles: TestRole[] }[] = [
   { path: "/manage/templates", heading: "Work order templates", roles: ["project_manager", "office_admin"] },
   { path: "/manage/library", heading: "Products & SDS", roles: ["project_manager", "office_admin"] },
   { path: "/manage/per-diem", heading: "Per diem", roles: ["project_manager", "office_admin"] },
+  { path: "/manage/expenses", heading: "Expense report", roles: ["project_manager", "office_admin"] },
   { path: "/manage/reimbursements", heading: "Reimbursements", roles: ["project_manager", "office_admin"] },
   { path: "/manage/employees", heading: "Employees", roles: ["office_admin"] },
   { path: "/manage/settings", heading: "Company Settings", roles: ["office_admin"] },

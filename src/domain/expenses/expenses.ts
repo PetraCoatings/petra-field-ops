@@ -27,6 +27,9 @@ export type Expense = {
   paidBackHow: string | null;
   paidBackOn: string | null;
   paidBackBy: string | null;
+  /** Entered in QuickBooks: who ticked it off, and when. */
+  reconciledBy: string | null;
+  reconciledAt: string | null;
 };
 
 /** Why a receipt wasn't accepted, in words the screens can translate (expenses.errors.*). */
