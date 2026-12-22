@@ -6,6 +6,7 @@ import { SelectField, TextField } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { requestTimeOff } from "@/lib/actions/time-off";
 import { idle } from "@/lib/forms/form-state";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export function RequestForm({ types, today }: { types: { id: string; name: string }[]; today: string }) {
   const t = useTranslations("timeOff");
@@ -13,9 +14,11 @@ export function RequestForm({ types, today }: { types: { id: string; name: strin
   const [state, action] = useActionState(requestTimeOff, idle);
   const [start, setStart] = useState(today);
   const [end, setEnd] = useState(today);
+  const ready = useHydrated(); // a date picked before the page has started up would be lost
   const oneDay = !end || end === start;
   return (
-    <form action={action} className="space-y-3">
+    <form action={action}>
+      <fieldset disabled={!ready} className="space-y-3">
       <FormMessage state={state} />
       <SelectField label={t("type")} name="leave_type" required defaultValue={types[0]?.id}>
         {types.map((x) => (
@@ -44,6 +47,7 @@ export function RequestForm({ types, today }: { types: { id: string; name: strin
       <SubmitButton pendingLabel={tc("saving")} variant="primary" size="lg">
         {t("send")}
       </SubmitButton>
+      </fieldset>
     </form>
   );
 }
